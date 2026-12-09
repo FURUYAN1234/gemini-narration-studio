@@ -21,10 +21,20 @@ test('mixed plans allow missing artwork; supplied-only plans cannot request paid
  assert.throws(()=>normalizeSourcePlan(conflicting,{...bundle,sources:[...bundle.sources,{id:'asset-0',file,kind:'image/png'}]},['Kore']),/SOURCE_NOT_ANALYZED/);
 });
 test('image generation validates references before one call and rejects malformed image output without retry',async()=>{
- let calls=0;const request=async()=>{calls++;return {candidates:[{finishReason:'STOP',content:{parts:[{inlineData:{mimeType:'image/png',data:Buffer.from([137,80,78,71,13,10,26,10]).toString('base64')}}]}}]};};
+ let calls=0;const request=async(endpoint,payload)=>{
+  calls++;
+  assert.equal(endpoint,'interactions');
+  assert.equal(payload.model,'gemini-nano-banana-3');
+  assert.deepEqual(payload.response_format,{type:'image',aspect_ratio:'16:9'});
+  assert.equal(payload.input[0].type,'text');
+  return {status:'completed',steps:[
+   {type:'thought',content:[{type:'image',mime_type:'image/png',data:'dGhvdWdodA=='}]},
+   {type:'model_output',content:[{type:'image',mime_type:'image/png',data:Buffer.from([137,80,78,71,13,10,26,10]).toString('base64')}]},
+  ]};
+ };
  const image=await generateArtwork({request,prompt:'机の図解',references:[]});assert.equal(image.extension,'png');assert.equal(calls,1);
  await assert.rejects(generateArtwork({request,prompt:'',references:[]}),/IMAGE_PROMPT_REQUIRED/);assert.equal(calls,1);
- await assert.rejects(generateArtwork({request:async()=>{calls++;return {candidates:[{finishReason:'STOP',content:{parts:[]}}]};},prompt:'机',references:[]}),/PROVIDER_IMAGE_REQUIRED/);assert.equal(calls,2);
+ await assert.rejects(generateArtwork({request:async()=>{calls++;return {status:'completed',steps:[]};},prompt:'机',references:[]}),/PROVIDER_IMAGE_REQUIRED/);assert.equal(calls,2);
 });
 const rows=[{id:'one',caption:'制作',speech:'せいさく',audio:{file:'a.wav',durationSeconds:10},audioCurrent:true,reviewed:true}];
 test('music uses actual audio timing and changes invalidate content-bound music',()=>{
@@ -57,7 +67,14 @@ test('image endpoint enforces consent, revision, mode and references before spen
  const dir=await mkdtemp(path.join(tmpdir(),'mixed-images-'));t.after(()=>rm(dir,{recursive:true,force:true}));const session=await NarrationSession.open({outputDir:dir});await session.appendRow({id:'one',caption:'制作します。',speech:'せいさくします。'});
  const production=await ProductionInputs.open(dir);await production.saveBrief(brief);const service=await startServer({session,port:0,sampleDir:path.join(dir,'samples'),bundledSampleDir:path.join(dir,'empty')});t.after(()=>service.close());const {token}=await(await fetch(service.url+'/api/bootstrap')).json();
  const originalFetch=globalThis.fetch;let calls=0;session.setKey('test-only-key');
- globalThis.fetch=async(url,options)=>{if(String(url).startsWith('https://generativelanguage.googleapis.com/')){calls++;return new Response(JSON.stringify({candidates:[{finishReason:'STOP',content:{parts:[{inlineData:{mimeType:'image/png',data:Buffer.from([137,80,78,71,13,10,26,10]).toString('base64')}}]}}]}));}return originalFetch(url,options);};t.after(()=>{globalThis.fetch=originalFetch;});
+ globalThis.fetch=async(url,options)=>{
+  if(!String(url).startsWith('https://generativelanguage.googleapis.com/'))return originalFetch(url,options);
+  calls++;
+  assert.match(String(url),/\/interactions$/);
+  assert.equal(JSON.parse(options.body).model,'gemini-nano-banana-3');
+  const data=Buffer.from([137,80,78,71,13,10,26,10]).toString('base64');
+  return Response.json({status:'completed',steps:[{type:'model_output',content:[{type:'image',mime_type:'image/png',data}]}]});
+ };t.after(()=>{globalThis.fetch=originalFetch;});
  const get=async()=> (await fetch(service.url+'/api/status')).json();const post=async(input)=>(await fetch(service.url+'/api/generate-image',{method:'POST',headers:{'Content-Type':'application/json','X-Narration-Token':token},body:JSON.stringify(input)})).json();
  const state=await get(),input={id:'one',prompt:'机',references:[],revision:state.revision,productionRevision:state.productionRevision,consent:true};
  assert.equal((await post({...input,consent:false})).error,'GENERATION_CONSENT_REQUIRED');assert.equal((await post({...input,productionRevision:'stale'})).error,'STALE_REVISION');assert.equal((await post({...input,references:[file]})).error,'INVALID_IMAGE_REFERENCES');assert.equal(calls,0);

@@ -5,7 +5,7 @@ import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {bundle} from '@remotion/bundler';
-import {selectComposition,renderStill} from '@remotion/renderer';
+import {ensureBrowser,selectComposition,renderStill} from '@remotion/renderer';
 
 test('all four explanation layouts render Japanese text with motion and quiet mode through the actual presentation',async t=>{
  const root=path.resolve(import.meta.dirname,'..'),work=await mkdtemp(path.join(tmpdir(),'explanation-render-'));t.after(()=>rm(work,{recursive:true,force:true}));
@@ -24,7 +24,7 @@ test('all four explanation layouts render Japanese text with motion and quiet mo
  const rows=${JSON.stringify(rows)},theme={name:'test',background:'#092e45',foreground:'#d9eef5',heading:'#ffffff',accent:'#75d9ff'};
  const Sheet=({moving=true})=><div>{rows.map((row,i)=><div key={i} style={{position:'absolute',left:i%2*960,top:Math.floor(i/2)*540,width:960,height:540,overflow:'hidden'}}><div style={{width:1920,height:1080,position:'absolute',transform:'scale(.5)',transformOrigin:'0 0'}}><NarratedPresentation theme={theme} data={{title:'TEST FIXTURE',fps:30,durationInFrames:300,rows:[row],motion:moving?{version:1,style:'editorial',intensity:'standard'}:null}}/></div></div>)}</div>;
  registerRoot(()=> <Composition id="Explanations" component={Sheet} defaultProps={{moving:true}} durationInFrames={300} fps={30} width={1920} height={1080}/>);`);
- const browserExecutable=path.join(root,'node_modules/.remotion/chrome-headless-shell/win64/chrome-headless-shell-win64/chrome-headless-shell.exe');
+ const {path:browserExecutable}=await ensureBrowser({logLevel:'error'});
  const serveUrl=await bundle({entryPoint:entry,publicDir,webpackOverride:c=>({...c,resolve:{...c.resolve,modules:[path.join(root,'node_modules'),...(c.resolve?.modules||['node_modules'])]}})});
  const composition=await selectComposition({serveUrl,id:'Explanations',browserExecutable,logLevel:'error'}),hashes=[];
  for(const [name,frame,moving]of [['early',30,true],['complete',270,true],['quiet',270,false]]){const output=path.join(work,name+'.png');await renderStill({serveUrl,composition,browserExecutable,output,imageFormat:'png',frame,inputProps:{moving},logLevel:'error'});const bytes=await readFile(output);assert.ok(bytes.length>30000);hashes.push(createHash('sha256').update(bytes).digest('hex'));if(process.env.STUDIO_EXPLANATION_EVIDENCE){await mkdir(process.env.STUDIO_EXPLANATION_EVIDENCE,{recursive:true});await copyFile(output,path.join(process.env.STUDIO_EXPLANATION_EVIDENCE,name+'.png'));}}

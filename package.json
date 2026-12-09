@@ -1,6 +1,6 @@
 {
   "name": "gemini-narration-studio",
-  "version": "1.5.1",
+  "version": "1.5.2",
   "private": true,
   "type": "module",
   "engines": {
@@ -19,11 +19,11 @@
   },
   "dependencies": {
     "@modelcontextprotocol/server": "2.4.0",
-    "@remotion/bundler": "4.0.534",
-    "@remotion/renderer": "4.0.534",
+    "@remotion/bundler": "4.0.549",
+    "@remotion/renderer": "4.0.549",
     "react": "19.2.3",
     "react-dom": "19.2.3",
-    "remotion": "4.0.534",
+    "remotion": "4.0.549",
     "zod": "4.6.6"
   },
   "overrides": {

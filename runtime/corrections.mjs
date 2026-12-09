@@ -1,4 +1,5 @@
 import {safeText,isHiraganaReading,normalizeScriptReadings,normalizeVisuals} from './production.mjs';
+import { requestArtwork } from './image-generation.mjs';
 const fields=['id','caption','speech','title','points','imagePrompt'];
 export function normalizeCorrectionResult(result,rows){
  if(!Array.isArray(result?.rows)||!result.rows.length||result.rows.length>rows.length)throw new Error('INVALID_CORRECTION_RESULT');
@@ -14,8 +15,18 @@ export async function googleCorrections({request,rows,overall,cuts,images=[],sig
  if(candidate?.finishReason!=='STOP')throw new Error('PROVIDER_INCOMPLETE_TEXT');
  let parsed;try{parsed=JSON.parse(candidate.content.parts.filter(p=>!p.thought&&typeof p.text==='string').map(p=>p.text).join(''));}catch{throw new Error('INVALID_CORRECTION_RESULT');}
  const edits=normalizeCorrectionResult(parsed,rows),imageEdits=edits.filter(e=>e.imagePrompt);let complete=0;
- for(const edit of imageEdits){signal.throwIfAborted();const existing=images.find(i=>i.id===edit.id),instruction=cuts.find(c=>c.rowId===edit.id)?.instruction||'',parts=[{text:'説明動画の画像枠に入るイラストを編集してください。字幕・見出しは別に表示するため画像内に追加しないでください。ユーザーの変更指示が最優先です。削除・置換を指定された人物や要素は元画像から残さず、変更指示のない部分だけ維持してください。以下のユーザー指示のうち画像に関する追加・削除・色・配置を省略しないでください。文章や読みの変更は画像への文字追加を意味しません。\nユーザーの全体指示：'+overall+'\nユーザーのこのカットへの指示：'+instruction+'\n整理した画像の編集指示：'+edit.imagePrompt}];if(existing){if(existing.bytes.length>15*1024*1024)throw new Error('CORRECTION_IMAGE_TOO_LARGE');parts.push({inlineData:{mimeType:existing.mimeType,data:existing.bytes.toString('base64')}});}onProgress?.({phase:'カット画像を修正中',completed:complete,total:imageEdits.length});
-  const generated=await request('models/gemini-3.1-flash-image:generateContent',{contents:[{role:'user',parts}],generationConfig:{responseModalities:['TEXT','IMAGE'],imageConfig:{aspectRatio:'16:9'}}}),output=generated.candidates?.[0];if(output?.finishReason!=='STOP')throw new Error('PROVIDER_INCOMPLETE_IMAGE');const imagesOut=output.content?.parts?.filter(p=>!p.thought&&p.inlineData)||[];if(imagesOut.length!==1)throw new Error('PROVIDER_IMAGE_REQUIRED');const image=imagesOut[0].inlineData,extension=({'image/png':'png','image/jpeg':'jpg','image/webp':'webp'})[image.mimeType];if(!extension||typeof image.data!=='string'||image.data.length>28_000_000||!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(image.data))throw new Error('INVALID_CORRECTION_IMAGE');edit.image={bytes:Buffer.from(image.data,'base64'),extension};complete++;
+ for(const edit of imageEdits){
+  signal.throwIfAborted();
+  const existing=images.find(i=>i.id===edit.id);
+  const instruction=cuts.find(c=>c.rowId===edit.id)?.instruction||'';
+  const input=[{type:'text',text:'説明動画の画像枠に入るイラストを編集してください。字幕・見出しは別に表示するため画像内に追加しないでください。ユーザーの変更指示が最優先です。削除・置換を指定された人物や要素は元画像から残さず、変更指示のない部分だけ維持してください。以下のユーザー指示のうち画像に関する追加・削除・色・配置を省略しないでください。文章や読みの変更は画像への文字追加を意味しません。\nユーザーの全体指示：'+overall+'\nユーザーのこのカットへの指示：'+instruction+'\n整理した画像の編集指示：'+edit.imagePrompt}];
+  if(existing){
+   if(existing.bytes.length>15*1024*1024)throw new Error('CORRECTION_IMAGE_TOO_LARGE');
+   input.push({type:'image',mime_type:existing.mimeType,data:existing.bytes.toString('base64')});
+  }
+  onProgress?.({phase:'カット画像を修正中',completed:complete,total:imageEdits.length});
+  edit.image=await requestArtwork({request,input,signal,invalidImageCode:'INVALID_CORRECTION_IMAGE'});
+  complete++;
  }
  signal.throwIfAborted();onProgress?.({phase:'修正結果を反映中',completed:1,total:1});return edits;
 }

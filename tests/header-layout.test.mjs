@@ -2,13 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import path from 'node:path';
-import {openBrowser} from '@remotion/renderer';
+import {ensureBrowser,openBrowser} from '@remotion/renderer';
 
 test('toolbar, API labels and promo controls fit without clipping or crowding at wide and narrow widths',async t=>{
  const root=path.resolve(import.meta.dirname,'..');
  const html=await readFile(path.join(root,'runtime/ui/index.html'),'utf8');
  const css=await readFile(path.join(root,'runtime/ui/style.css'),'utf8');
- const browser=await openBrowser('chrome',{browserExecutable:path.join(root,'node_modules/.remotion/chrome-headless-shell/win64/chrome-headless-shell-win64/chrome-headless-shell.exe'),logLevel:'error'});
+ const {path:browserExecutable}=await ensureBrowser({logLevel:'error'});
+ const browser=await openBrowser('chrome',{browserExecutable,logLevel:'error'});
  t.after(()=>browser.close({silent:true}));
  const page=await browser.newPage({context:()=>null,logLevel:'error',indent:false,pageIndex:0,onBrowserLog:null,onLog:()=>{}});
  // Use the actual markup and CSS without starting the API or loading user data.

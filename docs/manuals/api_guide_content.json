@@ -1,7 +1,7 @@
 {
   "app": "ナレーション動画メーカー",
-  "version": "1.5.1",
-  "date": "2026年11月28日",
+  "version": "1.5.2",
+  "date": "2026年12月9日",
   "stem": "narration",
   "api": [
     {
@@ -93,7 +93,7 @@
             ],
             [
               "画像の作成・作り直し",
-              "gemini-3.1-flash-image"
+              "gemini-nano-banana-3"
             ],
             [
               "BGM作成",

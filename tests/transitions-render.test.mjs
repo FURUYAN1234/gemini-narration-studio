@@ -6,7 +6,7 @@ import path from 'node:path';
 import {inflateSync} from 'node:zlib';
 import {createHash} from 'node:crypto';
 import {bundle} from '@remotion/bundler';
-import {selectComposition,renderStill} from '@remotion/renderer';
+import {ensureBrowser,selectComposition,renderStill} from '@remotion/renderer';
 import {TRANSITION_VARIANTS,transitionLayers} from '../runtime/motion.mjs';
 
 // Decode our Chromium RGB/RGBA PNG using the standard PNG scanline filters.
@@ -31,7 +31,7 @@ test('all 35 real Chromium masks differ, retain subtitles, and keep the image al
  const choices=${JSON.stringify(choices)};
  const Sheet=({image=false})=> <div style={{position:'absolute',inset:0,background:'#000000'}}>{choices.map((choice,i)=><div key={i} style={{position:'absolute',left:i%5*384,top:Math.floor(i/5)*216,width:384,height:216,overflow:'hidden'}}><div style={{position:'absolute',width:1920,height:1080,transform:'scale(.2)',transformOrigin:'0 0',background:'#000000'}}><div style={{position:'absolute',bottom:0,height:185,width:1920,background:'#ffffff'}}/><TransitionMask choice={choice} coverage={.5} color={image?'#000000':'#00ff00'} image={image?'cuts/alignment.svg':undefined}/></div></div>)}</div>;
  registerRoot(()=> <Composition id="Transitions" component={Sheet} defaultProps={{image:false}} durationInFrames={1} fps={30} width={1920} height={1512}/>);`);
- const browserExecutable=path.join(root,'node_modules/.remotion/chrome-headless-shell/win64/chrome-headless-shell-win64/chrome-headless-shell.exe');
+ const {path:browserExecutable}=await ensureBrowser({logLevel:'error'});
  const serveUrl=await bundle({entryPoint:entry,publicDir,webpackOverride:c=>({...c,resolve:{...c.resolve,modules:[path.join(root,'node_modules'),...(c.resolve?.modules||['node_modules'])]}})});
  const composition=await selectComposition({serveUrl,id:'Transitions',browserExecutable,logLevel:'error'}),output=path.join(work,'catalogue.png');
  await renderStill({serveUrl,composition,browserExecutable,output,imageFormat:'png',logLevel:'error'});
