@@ -101,7 +101,7 @@ export function initPromoTools({$,element,api,guarded,render,readState,errors}){
     $('recording-status').textContent=recording.running?'操作を録画中…':recording.error?(errors[recording.error]||'録画に失敗しました。'):recording.asset?'録画を素材に追加しました。':recording.setup==='unavailable'?'録画機能の準備に失敗しました。ネット接続を確認して再セットアップしてください。':recording.setup==='ready'?'':'初回の録画機能を準備中…';
     $('recording-edit').disabled=busy||!selected||!$('recording-consent').checked;
     $('recording-apply').hidden=!selected||edit?.file!==selected||!edit?.cuts;
-    $('recording-edit-status').textContent=edit?.running?'Geminiでカット案を作成中…':selected&&edit?.file===selected&&edit.error?(errors[edit.error]||'AIでカット案を作成できませんでした。 ('+edit.error+')'):!$('recording-apply').hidden?edit.cuts.length+'カットの案ができました。反映後に開始位置や字幕を調整できます。':'';
+    $('recording-edit-status').textContent=edit?.running?'選択中のAPIでカット案を作成中…':selected&&edit?.file===selected&&edit.error?(errors[edit.error]||'AIでカット案を作成できませんでした。 ('+edit.error+')'):!$('recording-apply').hidden?edit.cuts.length+'カットの案ができました。反映後に開始位置や字幕を調整できます。':'';
     const engine=intro.renderer==='hyperframes'?'HyperFrames':intro.renderer==='remotion'?'Remotion':'';
     $('promo-status').textContent=preparing?'カットに合う演出と、設定した場合はBGMを準備しています…':intro.running?'紹介動画を書き出し中 · '+Math.round((intro.progress||0)*100)+'%'+(engine?' · '+engine:''):intro.error?(errors[intro.error]||'紹介動画を書き出せませんでした。')+' ('+intro.error+')':intro.result?'書き出しが完了しました。'+(engine?' '+engine:''):'';
     $('promo-result-link').hidden=$('promo-result').hidden=!intro.result;

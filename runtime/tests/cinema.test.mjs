@@ -1,0 +1,70 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import os from 'node:os';
+import {mkdtemp,readFile,rm} from 'node:fs/promises';
+import {NarrationSession,wavInfo} from '../core.mjs';
+import {OpenAIClient,ASTRA,SPEECH,wrapPCM} from '../openai.mjs';
+import {Cinema} from '../cinema.mjs';
+import {score} from '../score.mjs';
+import {readPlan,estimate,MODES,resolveCut} from '../cinema-options.mjs';
+const fixture=async(t)=>{
+ const outputDir=await mkdtemp(path.join(os.tmpdir(),'cinema-'));
+ t.after(()=>rm(outputDir,{recursive:true,force:true}));
+ const session=await NarrationSession.open({outputDir});
+ const c=await new Cinema(session,{status:()=>({assets:[]})}).open();return {session,c,outputDir};
+};
+const sample={title:'星',options:{mode:'ultimate'},cuts:[{caption:'星',speech:'ほし'},{caption:'光',speech:'ひかり'}]};
+test('five levels progressively enable controls and preserve BGM and Astra defaults',()=>{
+ for(const [tier,mode] of MODES.entries()){
+  const p=readPlan({...sample,options:{mode,camera:'dive'}},true),cut=resolveCut(p.options,p.cuts[0]);
+  assert.equal(p.options.model,ASTRA);assert.equal(p.options.bgm,true);assert.equal(cut.tier,tier);
+  assert.equal(estimate(p).advanced,tier>0);assert.equal(cut.physics,tier===4);assert.equal(cut.impact,tier>=3);
+  assert.equal(cut.camera==='dive',tier>=2);assert.equal(cut.intensity>0,tier>0);
+ }
+ assert.throws(()=>readPlan({...sample,title:'月'},true),/TITLE_CALL_REQUIRED/);
+ assert.throws(()=>readPlan({...sample,options:{particles:30000}}));
+ const trailer=readPlan({...sample,options:{mode:'ultimate',camera:'roll',typography:'trailer'}},true);
+ assert.equal(resolveCut(trailer.options,trailer.cuts[0]).camera,'roll');
+ assert.throws(()=>readPlan({...sample,brief:'sk-'+'a'.repeat(40)}),/CREDENTIAL/);
+ assert.throws(()=>readPlan({...sample,cuts:[{...sample.cuts[0],asset:'../a.png'}]}));
+});
+test('supplier credentials stay separate, settings round trip and invalid provider is rejected',async t=>{
+ const {session}=await fixture(t);const g='AIza'+'a'.repeat(35),a='sk-'+'z'.repeat(44);
+ session.setKey(g);assert.throws(()=>session.setKey(a),/INVALID_API_KEY/);
+ const old=session.status().settings;await session.selectSupplier('openai');
+ assert.equal(session.status().keyConfigured,false);assert.throws(()=>session.setKey(g),/INVALID_API_KEY/);
+ session.setKey(a);assert.equal(session.openAI.model,ASTRA);
+ assert.ok(!JSON.stringify(session.status()).includes(a));assert.ok(!JSON.stringify(session.status()).includes(g));
+ await session.configure({...session.status().settings,voice:'cedar',model:SPEECH[1]});
+ await session.selectSupplier('gemini');assert.deepEqual(session.status().settings,old);session.clearKey();
+ await session.selectSupplier('openai');assert.equal(session.status().settings.voice,'cedar');assert.equal(session.status().keyConfigured,true);
+ await assert.rejects(session.selectSupplier('unknown'),/INVALID_PROVIDER/);
+});
+test('model list filters incompatible endpoints and never substitutes an unavailable model',async()=>{
+ const client=new OpenAIClient('sk-'+'t'.repeat(32));
+ client.call=async()=>({data:[ASTRA,'gpt-6.2-sol','gpt-image-2.6-flare','bad','gpt-4o-mini-tts'].map(id=>({id}))});
+ const catalog=await client.catalog();assert.deepEqual(catalog.models,[ASTRA,'gpt-6.2-sol']);
+ assert.deepEqual(catalog.voices,[SPEECH[1]]);assert.throws(()=>client.choose('bad'),/MODEL_NOT_FOUND/);
+ client.choose('gpt-6.2-sol');assert.equal(client.model,'gpt-6.2-sol');
+ client.call=async()=>({data:[{id:'gpt-6.2-sol'}]});await client.catalog();
+ assert.throws(()=>client.choose(ASTRA),/MODEL_NOT_FOUND/);
+});
+test('studio plan validation, stale edit, no key, setup consent and persistence',async t=>{
+ const {c,session,outputDir}=await fixture(t);
+ await assert.rejects(c.action({op:'detect'}),/OPENAI_REQUIRED/);await session.selectSupplier('openai');
+ const base={version:c.info().revision,plan:sample};
+ await assert.rejects(c.action({...base,op:'setup',consent:true},true),/SETUP_REQUIRES_CLICK/);
+ const next=await c.action({...base,op:'save'},true);
+ await assert.rejects(c.action({...base,op:'save'}),/STALE_REVISION/);
+ await assert.rejects(c.action({op:'render',version:next.revision,plan:sample,consent:true}),/API_KEY_REQUIRED/);
+ await assert.rejects(c.action({op:'rehearse',version:next.revision,plan:sample}),/CONSENT_REQUIRED/);
+ await assert.rejects(c.action({op:'remix',version:next.revision,plan:sample,consent:true}),/NO_OPENAI_TAKE/);
+ assert.equal((await new Cinema(session,{}).open()).info().revision,next.revision);
+ assert.equal(JSON.parse(await readFile(path.join(outputDir,'cinema','project.json'))).plan.title,'星');
+});
+test('guide audio and synthesized score are valid, silence switch affects actual samples',()=>{
+ assert.equal(wavInfo(wrapPCM(Buffer.alloc(48000))).durationSeconds,1);
+ const muted=score(1,{bgm:false,sfx:false}),music=score(1,{bgm:true,sfx:false});
+ assert.ok(muted.subarray(44).every(x=>x===0));assert.ok(music.subarray(44).some(x=>x!==0));
+});

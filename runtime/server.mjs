@@ -19,6 +19,7 @@ import {VIDEO_TEMPLATES} from './designs.mjs';
 import {atomicWrite} from './atomic-write.mjs';
 import {preparePromo,promoVisual,promoVoice} from './promo.mjs';
 import {captureRecording,normalizeRecording,videoDuration} from './demo-recording.mjs';
+import {Cinema} from './cinema.mjs';
 import {makeSkillArchive} from '../mcp/skill-archive.mjs';
 
 const here=path.dirname(fileURLToPath(import.meta.url));
@@ -69,6 +70,16 @@ export async function startServer({session,port=6181,startupMode='resume',sample
   let video=await StudioVideo.open({sourceDir:session.outputDir,rendererRoot,downloadsDir,runner:videoRunner});
   const openPromo=()=>StudioVideo.open({sourceDir:path.join(session.outputDir,'promo'),rendererRoot,downloadsDir,runner:videoRunner});
   let promo=await openPromo();
+  let cinema=await new Cinema(session,production).open();
+  const filmBusy=()=>cinema.state.running||cinema.locked;
+  const filmAction=async(input,remote)=>{
+    if(!['status','cancel'].includes(input.op)){
+      if(inputBusy||session.busy||video.status(session.revision()).running||promo.state.running||recordingJob)throw new Error('BUSY');
+      if(!['catalog','detect'].includes(input.op))production.assertWritable();
+    }
+    if(remote&&input.op==='cancel'&&!cinema.mcp)throw new Error('NOT_MCP_RENDER');
+    return cinema.action(input,remote);
+  };
   let mcpAllowed=false,mcpAttached=false,mcpRender=null,mcpGrant=0;
   const promoStatus=()=>({...promo.status(promo.state.result?.revision),hyperframesVersion:hyperframes?.version||null});
   const mcpStatus=()=>({allowed:mcpAllowed,attached:mcpAttached,projectId,ownsRender:!!mcpRender&&mcpRender.target.completion===mcpRender.completion&&mcpRender.target.state.running});
@@ -77,7 +88,7 @@ export async function startServer({session,port=6181,startupMode='resume',sample
   let recordingJob=null,recordingResult=null,recordingGrant=null,editGrant=null,editState=null;
   const recordingStatus=()=>({setup:recording?.status()||'unavailable',running:!!recordingJob,...recordingResult,edit:editState});
   let token=randomBytes(32).toString('hex'),instanceId=randomBytes(16).toString('hex'),url;
-  const status=()=>{const current=session.status();return {...current,mcp:mcpStatus(),promo:promoStatus(),recording:recordingStatus(),authoringProgress:authoringProgress?{...authoringProgress,...(current.progress?.phase?{phase:current.progress.phase}:{})}:null,imageProposal:currentImageProposal(),fullAudioRevision:narrationSignature(current,production.status().pauseSeconds),voiceConfirmed:production.status().voiceConfirmation===previewFingerprint(current.settings)||(production.status().voiceConfirmation===undefined&&current.rows.some(r=>r.audioCurrent)),projectId,video:video.status(current.revision,production.finalInputsHash()),voiceGenders:VOICE_GENDERS,sampleSettings:SAMPLE_SETTINGS,titleReadingPreparationRequired:titleReadingPreparationRequired(),rows:current.rows.map(row=>{const ready=row.id===production.status().bookends?.titleRowId?isHiraganaReading(row.speech):isScriptReadingReady(row),candidate={...row,reviewed:row.reviewed&&ready};return {...candidate,readingPreparationRequired:!ready,...production.cutInfo(candidate)};}),busy:session.busy||inputBusy,error:narrationError||bankError||session.error,progress:narrationStage?{...current.progress,phase:narrationStage}:current.progress,instanceId,resumed,adoptionError,unsavedDraft,production:production.status(),productionRevision:production.finalInputsHash(),musicCurrent:production.status().musicEnabled===false||!production.status().music||production.status().music.signature===musicSignature(current),samples:samples.status(),sampleProgress,sampleLibraryTotal:SAMPLE_SETTINGS.length};};
+  const status=()=>{const current=session.status();return {...current,cinema:cinema.info(),mcp:mcpStatus(),promo:promoStatus(),recording:recordingStatus(),authoringProgress:authoringProgress?{...authoringProgress,...(current.progress?.phase?{phase:current.progress.phase}:{})}:null,imageProposal:currentImageProposal(),fullAudioRevision:narrationSignature(current,production.status().pauseSeconds),voiceConfirmed:production.status().voiceConfirmation===previewFingerprint(current.settings)||(production.status().voiceConfirmation===undefined&&current.rows.some(r=>r.audioCurrent)),projectId,video:video.status(current.revision,production.finalInputsHash()),voiceGenders:VOICE_GENDERS,sampleSettings:session.supplier==='openai'?[]:SAMPLE_SETTINGS,titleReadingPreparationRequired:titleReadingPreparationRequired(),rows:current.rows.map(row=>{const ready=row.id===production.status().bookends?.titleRowId?isHiraganaReading(row.speech):isScriptReadingReady(row),candidate={...row,reviewed:row.reviewed&&ready};return {...candidate,readingPreparationRequired:!ready,...production.cutInfo(candidate)};}),busy:session.busy||inputBusy,error:narrationError||bankError||session.error,progress:narrationStage?{...current.progress,phase:narrationStage}:current.progress,instanceId,resumed,adoptionError,unsavedDraft,production:production.status(),productionRevision:production.finalInputsHash(),musicCurrent:production.status().musicEnabled===false||!production.status().music||production.status().music.signature===musicSignature(current),samples:samples.status(),sampleProgress,sampleLibraryTotal:SAMPLE_SETTINGS.length};};
   function makeImageProposal(scenes,rows){
     if(!Array.isArray(scenes)||scenes.length!==rows.length)throw new Error('INVALID_IMAGE_PLAN');
     const assets=production.status().assets,provided=production.status().brief.assetMode==='provided';
@@ -110,13 +121,13 @@ export async function startServer({session,port=6181,startupMode='resume',sample
     await production.addAsset('生成BGM-'+Date.now()+'.mp3',result.bytes,{origin:'generated-music'});
     const file=createHash('sha256').update(result.bytes).digest('hex')+'.mp3';let durationSeconds=result.durationSeconds;
     if(!musicFactory){const probe=path.join(rendererRoot,'node_modules','@remotion','compositor-win32-x64-msvc',process.platform==='win32'?'ffprobe.exe':'ffprobe');try{const decoded=await promisify(execFile)(probe,['-v','error','-show_format','-of','json',path.join(session.outputDir,'materials',file)],{windowsHide:true,maxBuffer:1024*1024});durationSeconds=Number(JSON.parse(decoded.stdout).format.duration);}catch{throw new Error('MUSIC_DECODE_FAILED');}}
-    await production.saveMusic({file,signature:musicSignature(current),direction,model:MUSIC_MODEL,durationSeconds,level:.16});
+    await production.saveMusic({file,signature:musicSignature(current),direction,model:session.supplier==='openai'?'studio-score':MUSIC_MODEL,durationSeconds,level:.16});
   }
   const switchProject=async(id,{fresh=false}={})=>{
     const outputDir=await projectPath(id),next=await session.openRelated(outputDir,{fresh});
     const nextProduction=await ProductionInputs.open(outputDir),nextVideo=await StudioVideo.open({sourceDir:outputDir,rendererRoot,downloadsDir,runner:videoRunner});
     await atomicWrite(pointer,JSON.stringify({id}));session=next;production=nextProduction;video=nextVideo;projectId=id;bankError=null;sampleProgress=null;narrationError=null;narrationStage=null;narrationCanceled=false;
-    imageProposal=null;fullAudioCache=null;token=randomBytes(32).toString('hex');instanceId=randomBytes(16).toString('hex');unsavedDraft=null;resumed=!fresh;adoptionError=null;promo=await openPromo();recordingResult=null;editState=null;allowMcp(false);await recoverAdoption();
+    imageProposal=null;fullAudioCache=null;token=randomBytes(32).toString('hex');instanceId=randomBytes(16).toString('hex');unsavedDraft=null;resumed=!fresh;adoptionError=null;promo=await openPromo();cinema=await new Cinema(session,production).open();recordingResult=null;editState=null;allowMcp(false);await recoverAdoption();
   };
   const titleReadingPreparationRequired=()=>{
     const current=session.status(),{brief,bookends}=production.status(),prepared=brief.titleReading;
@@ -192,7 +203,7 @@ export async function startServer({session,port=6181,startupMode='resume',sample
   const allowMcp=allowed=>{
     if(recordingGrant===mcpGrant)recordingJob?.abort();
     if(editGrant===mcpGrant)session.cancel();
-    mcpGrant+=1;mcpAllowed=allowed;mcpAttached=false;
+    if(cinema.mcp)cinema.cancel();mcpGrant+=1;mcpAllowed=allowed;mcpAttached=false;
     if(mcpRender&&mcpRender.target.completion===mcpRender.completion)mcpRender.target.cancel();
     mcpRender=null;
   };
@@ -219,6 +230,17 @@ export async function startServer({session,port=6181,startupMode='resume',sample
           res.setHeader('Content-Type','application/zip');
           res.setHeader('Content-Disposition','attachment; filename="narrated-video-production.zip"');return res.end(bytes);
         }
+        if(route==='/api/cinema-video'){
+          if(!cinema.result||new URL(req.url,url).searchParams.get('id')!==cinema.result.id)return json(res,404,{error:'VIDEO_NOT_READY'});
+          const file=cinema.movie(),size=(await stat(file)).size;
+          let range;try{range=mediaRange(req.headers.range,size)}catch{res.writeHead(416,{'Content-Range':'bytes */'+size});return res.end()}
+          const start=range?.start??0,end=range?.end??size-1;
+          res.setHeader('Content-Type','video/mp4');res.setHeader('Accept-Ranges','bytes');
+          if(new URL(req.url,url).searchParams.has('download'))res.setHeader('Content-Disposition','attachment; filename="studio-film.mp4"');
+          if(range.partial)res.setHeader('Content-Range','bytes '+start+'-'+end+'/'+size);
+          res.writeHead(range.partial?206:200,{'Content-Length':end-start+1});
+          const {createReadStream}=await import('node:fs');const stream=createReadStream(file,{start,end});res.on('close',()=>stream.destroy());stream.on('error',()=>res.destroy());stream.pipe(res);return;
+        }
         if(route==='/api/promo-video'){
           if(!promo.state.result)return json(res,404,{error:'VIDEO_NOT_READY'});
           const {bytes}=await promo.media(promo.state.result.revision);
@@ -230,7 +252,7 @@ export async function startServer({session,port=6181,startupMode='resume',sample
           if(range){const {start,end}=range;res.writeHead(206,{'Content-Range':`bytes ${start}-${end}/${bytes.length}`,'Content-Length':end-start+1});return res.end(bytes.subarray(start,end+1));}
           res.setHeader('Content-Length',bytes.length);return res.end(bytes);
         }
-        if(['/narration-guide.pdf','/narration-api-guide.pdf'].includes(route)){
+        if(['/narration-guide.pdf','/narration-api-guide.pdf','/narration-openai-guide.pdf'].includes(route)){
           if(!rendererRoot)return json(res,404,{error:'MANUAL_NOT_FOUND'});
           let bytes;try{bytes=await readFile(path.join(rendererRoot,'docs',route.slice(1)));}catch(error){if(error.code==='ENOENT')return json(res,404,{error:'MANUAL_NOT_FOUND'});throw error;}
           res.setHeader('Content-Type','application/pdf');res.setHeader('Content-Length',bytes.length);
@@ -266,7 +288,7 @@ export async function startServer({session,port=6181,startupMode='resume',sample
         }
         if(route==='/script-flow.mjs'){res.setHeader('Content-Type','text/javascript; charset=utf-8');return res.end(await readFile(path.join(here,'script-flow.mjs')));}
         if(route==='/motion.mjs'){res.setHeader('Content-Type','text/javascript; charset=utf-8');return res.end(await readFile(path.join(here,'motion.mjs')));}
-        const assets={'/':'index.html','/app.mjs':'app.mjs','/promo-tools.mjs':'promo-tools.mjs','/style.css':'style.css'};
+        const assets={'/cinema-panel.mjs':'cinema-panel.mjs','/':'index.html','/app.mjs':'app.mjs','/promo-tools.mjs':'promo-tools.mjs','/style.css':'style.css'};
         if(assets[route]){res.setHeader('Content-Type',route==='/'?'text/html; charset=utf-8':route.endsWith('.mjs')?'text/javascript; charset=utf-8':'text/css; charset=utf-8');return res.end(await readFile(path.join(here,'ui',assets[route])));}
         if(/^\/samples\/[a-f0-9]{64}\.wav$/.test(route)){res.setHeader('Content-Type','audio/wav');return res.end(await samples.read(route.slice(9,-4)));}
         if(route==='/api/music-audio'){const music=production.status().music;if(!music)return json(res,404,{error:'MUSIC_REQUIRED'});production.assertMusicCurrent(session.status());res.setHeader('Content-Type','audio/mpeg');return res.end(await production.readAsset(music.file));}
@@ -291,9 +313,19 @@ export async function startServer({session,port=6181,startupMode='resume',sample
       if(req.method!=='POST')return json(res,405,{error:'METHOD_NOT_ALLOWED'});
       const supplied=Buffer.from(String(req.headers['x-narration-token']||'')),expected=Buffer.from(token);
       if(supplied.length!==expected.length||!timingSafeEqual(supplied,expected))return json(res,403,{error:'CSRF_TOKEN_REQUIRED'});
+      if(route==='/api/cinema'||route==='/api/supplier'){
+        if(!String(req.headers['content-type']||'').startsWith('application/json'))throw new Error('JSON_REQUIRED');
+        const data=await body(req,180000);if(token!==expected.toString()||data.projectId!==projectId)throw new Error('STALE_REVISION');
+        if(route==='/api/cinema')return json(res,200,await filmAction(data,false));
+        if(filmBusy()||inputBusy||session.busy||video.state.running||promo.state.running||recordingJob)throw new Error('BUSY');
+        production.assertWritable();
+        if(data.revision!==session.revision())throw new Error('STALE_REVISION');
+        await session.selectSupplier(data.supplier);return json(res,200,status());
+      }
+      if(filmBusy()&&!['/api/mcp-action','/api/mcp-access','/api/cancel'].includes(route))throw new Error('BUSY');
       if(['/api/mcp-access','/api/mcp-action','/api/promo'].includes(route)){
         if(!String(req.headers['content-type']||'').startsWith('application/json'))return json(res,415,{error:'JSON_REQUIRED'});
-        const input=await body(req,64_000);
+        const input=await body(req,180_000);
         if(token!==expected.toString())return json(res,403,{error:'CSRF_TOKEN_REQUIRED'});
         if(route==='/api/promo')return json(res,202,await startPromo(input));
         if(route==='/api/mcp-access'){
@@ -304,10 +336,12 @@ export async function startServer({session,port=6181,startupMode='resume',sample
         if(!mcpAllowed)return json(res,403,{error:'MCP_ENABLE_IN_STUDIO'});
         mcpAttached=true;
         if(input.action==='project'){
-          return json(res,200,{app:'ナレーション動画メーカー',projectId,title:session.status().title,revision:session.revision(),productionRevision:production.finalInputsHash(),assets:production.status().assets.filter(a=>promoVisual.test(a.file)||promoVoice.test(a.file)).map(({file,name,recording:metadata})=>({file,name,...(metadata?{recording:metadata}:{})})),watermarkEnabled:production.status().watermarkEnabled,video:video.status(session.revision(),production.finalInputsHash()),promo:promoStatus(),recording:recordingStatus()});
+          return json(res,200,{app:'ナレーション動画メーカー',supplier:session.supplier,keyConfigured:session.status().keyConfigured,cinema:cinema.info(),projectId,title:session.status().title,revision:session.revision(),productionRevision:production.finalInputsHash(),assets:production.status().assets.filter(a=>promoVisual.test(a.file)||promoVoice.test(a.file)).map(({file,name,recording:metadata})=>({file,name,...(metadata?{recording:metadata}:{})})),watermarkEnabled:production.status().watermarkEnabled,video:video.status(session.revision(),production.finalInputsHash()),promo:promoStatus(),recording:recordingStatus()});
         }
         if(input.projectId!==projectId||input.productionRevision!==production.finalInputsHash()||input.revision!==session.revision())throw new Error('STALE_REVISION');
         const grant=mcpGrant;
+        if(input.action==='cinema')return json(res,200,await filmAction(input,true));
+        if(filmBusy())throw new Error('BUSY');
         if(input.action==='recording'){
           const result=startRecording(input);recordingGrant=grant;return json(res,202,result);
         }
@@ -477,6 +511,7 @@ export async function startServer({session,port=6181,startupMode='resume',sample
         return json(res,202,video.start({revision:session.revision(),title:session.status().title}));
       }
       if(route==='/api/prepare-samples'){
+        if(session.supplier==='openai')throw new Error('INDIVIDUAL_PREVIEW_REQUIRED');
         const missing=SAMPLE_SETTINGS.filter(s=>!samples.find(s));if(!missing.length)return json(res,200,{started:false});
         if(input.consent!==true)throw new Error('GENERATION_CONSENT_REQUIRED');if(!session.status().keyConfigured)throw new Error('API_KEY_REQUIRED');if(session.busy)throw new Error('BUSY');
         inputBusy=true;bankCanceled=false;bankError=null;sampleProgress={running:true,completed:0,total:missing.length};
@@ -557,7 +592,7 @@ export async function startServer({session,port=6181,startupMode='resume',sample
             try{await session.applyPreparedReadings(draft.readings,{expectedRevision:attempt.baseRevision,preserveIds:production.status().bookends?[production.status().bookends.titleRowId]:[]});}
             catch{const pending={...finished,state:'partial',error:{stage:'application',code:'READING_APPLY_FAILED'}};try{await production.saveAuthoring({...production.status().authoring,version:1,lastAttempt:pending});}catch{}return json(res,200,{...draft,attempt:pending,saved:true,applicationError:'READING_APPLY_FAILED'});}
           }
-          return json(res,200,{...draft,attempt:finished,saved:true,model:'gemini-3.5-flash'});
+          return json(res,200,{...draft,attempt:finished,saved:true,model:session.supplier==='openai'?session.openAI.model:'gemini-3.5-flash'});
         }catch(error){const latest=targetProduction.status().authoring?.lastAttempt,preserved=latest?.id===attempt.id&&latest.result;const failed={...attempt,...(preserved?{result:preserved}:{}),state:error.message==='CANCELED'?'canceled':'failed',error:{stage:preserved?'images':'generation',code:/^[A-Z_]+$/.test(error.message)?error.message:'REQUEST_FAILED'}};try{await targetProduction.saveAuthoring({...targetProduction.status().authoring,version:1,lastAttempt:failed},preserved?targetProduction.status().brief:previousDraft);}catch{}throw error;}
         finally{authoringProgress=null;inputBusy=false;}
       }
@@ -675,7 +710,7 @@ export async function startServer({session,port=6181,startupMode='resume',sample
         if(input.replace===true){const preserveIds=production.status().bookends?[production.status().bookends.titleRowId]:[];await session.appendScript(input.script,{readings:suppliedReadings,consent:false,replace:true,expectedRevision:input.revision,preserveIds});start=preserveIds.length;}else if(start<0){start=existing.length;await session.appendScript(input.script,{readings:suppliedReadings,consent:false});}
         if(plan){await production.applyStoryboard(plan,session.status().rows.slice(start,start+captions.length));if(brief.autoDirection!==false)await session.setPresentation({...session.status().presentation,motion:plan.motion});}
       }
-      else if(route==='/api/key'){if(input.clear)session.clearKey();else session.setKey(input.key);}
+      else if(route==='/api/key'){if(input.supplier&&session.supplier!==input.supplier)throw new Error('STALE_REVISION');if(input.clear)session.clearKey();else session.setKey(input.key);}
       else if(route==='/api/job'){
         if(input.sessionId!==session.status().sessionId)throw new Error('SESSION_MISMATCH');
         await session.replaceJob(input.job,{confirmReplace:input.confirmReplace===true,expectedRevision:input.expectedRevision,sessionId:input.sessionId});
@@ -698,7 +733,7 @@ export async function startServer({session,port=6181,startupMode='resume',sample
       else if(route==='/api/confirm-cut'){if(session.busy)throw new Error('BUSY');if(input.revision!==session.revision())throw new Error('STALE_REVISION');const row=session.status().rows.find(r=>r.id===input.id);if(!row)throw new Error('ROW_NOT_FOUND');inputBusy=true;try{await production.confirmCut(row,input.fingerprint);await session.markListened(input.id,input.revision);}finally{inputBusy=false;}}
       else if(route==='/api/reopen-cut'){if(session.busy)throw new Error('BUSY');if(input.revision!==session.revision())throw new Error('STALE_REVISION');if(!session.status().rows.some(r=>r.id===input.id))throw new Error('ROW_NOT_FOUND');inputBusy=true;try{await production.reopenCut(input.id);await session.reopenListening(input.id);}finally{inputBusy=false;}}
       else if(route==='/api/finalize'){assertAdopted();if(input.confirmIrreversible!==true)throw new Error('FINAL_CONFIRMATION_REQUIRED');if(session.busy)throw new Error('BUSY');if(input.revision!==session.revision())throw new Error('STALE_REVISION');inputBusy=true;try{await production.finalize(session.status());}finally{inputBusy=false;}}
-      else if(route==='/api/cancel'){bankCanceled=true;narrationCanceled=true;draftCanceled=true;session.cancel();video.cancel();promo.cancel();recordingJob?.abort();}
+      else if(route==='/api/cancel'){cinema.cancel();bankCanceled=true;narrationCanceled=true;draftCanceled=true;session.cancel();video.cancel();promo.cancel();recordingJob?.abort();}
       else if(route==='/api/generate'){
         if(input.productionRevision!==undefined&&input.productionRevision!==production.finalInputsHash())throw new Error('STALE_REVISION');
         assertAdopted();if(!status().voiceConfirmed)throw new Error('VOICE_CONFIRMATION_REQUIRED');production.assertNoCorrections();

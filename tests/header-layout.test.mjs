@@ -34,7 +34,7 @@ test('toolbar, API labels and promo controls fit without clipping or crowding at
    return {offset:Math.abs((text.top+text.bottom-box.top-box.bottom)/2),width:innerWidth,scrollWidth:document.documentElement.scrollWidth,manualLeft:button.left,manualRight:button.right,buttons:[...document.querySelectorAll('.top .manual-button')].map(e=>({left:e.getBoundingClientRect().left,right:e.getBoundingClientRect().right,href:e.getAttribute('href'),target:e.target})),manualCount:document.querySelectorAll('.top .manual-button').length,extra:document.querySelectorAll('.manual-save').length,apiReadable:apiText.height>0&&apiText.top>=apiBox.top&&apiText.bottom<=apiBox.bottom,apiHeight:apiBox.height,gaps,resultAtEnd,reviewReadable};
   });
   assert.ok(observed.offset<2,JSON.stringify({width,...observed}));
-  assert.equal(observed.manualCount,2);assert.deepEqual(observed.buttons.map(b=>b.href),['/narration-guide.pdf','/narration-api-guide.pdf']);for(const b of observed.buttons){assert.equal(b.target,'_blank');assert.ok(b.left>=0&&b.right<=width,JSON.stringify({width,b}));}assert.equal(observed.extra,0);
+  assert.equal(observed.manualCount,3);assert.deepEqual(observed.buttons.map(b=>b.href),['/narration-guide.pdf','/narration-api-guide.pdf','/narration-openai-guide.pdf']);for(const b of observed.buttons){assert.equal(b.target,'_blank');assert.ok(b.left>=0&&b.right<=width,JSON.stringify({width,b}));}assert.equal(observed.extra,0);
   assert.ok(observed.manualLeft>=0&&observed.manualRight<=width);assert.ok(observed.scrollWidth<=width);
   assert.ok(observed.apiReadable&&observed.apiHeight>=44,JSON.stringify({width,...observed}));
   assert.ok(observed.gaps.every(gap=>gap>=12),JSON.stringify({width,...observed}));

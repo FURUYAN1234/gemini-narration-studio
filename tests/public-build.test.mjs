@@ -4,13 +4,16 @@ test('public guide build enforces CSP, current version and preserved terms witho
  const root=await mkdtemp(path.join(tmpdir(),'narration-public-test-'));
  t.after(()=>rm(root,{recursive:true,force:true}));
  const skill='mcp/skills/narrated-video-production';
- for(const dir of ['scripts','docs/screenshots','public',`${skill}/agents`])await mkdir(path.join(root,dir),{recursive:true});
+ for(const dir of ['scripts','docs/screenshots','runtime/ui','public',`${skill}/agents`])await mkdir(path.join(root,dir),{recursive:true});
  await writeFile(path.join(root,skill,'SKILL.md'),'skill fixture');
  await writeFile(path.join(root,skill,'agents/openai.yaml'),'agent fixture');
  await writeFile(path.join(root,'package.json'),'{"version":"9.8.7"}');
  await writeFile(path.join(root,'public/LICENSE.txt'),'terms');
  await writeFile(path.join(root,'docs/narration-guide.pdf'),'%PDF-1.7\nfixture\n%%EOF');
  await writeFile(path.join(root,'docs/narration-api-guide.pdf'),'%PDF-1.7\napi fixture\n%%EOF');
+ await writeFile(path.join(root,'docs/narration-openai-guide.pdf'),'%PDF-1.7\nOpenAI fixture\n%%EOF');
+ await writeFile(path.join(root,'runtime/ui/mcp-guide.html'),'<head><link rel="stylesheet" href="/style.css"></head><body>MCP</body>');
+ await writeFile(path.join(root,'runtime/ui/style.css'),'body{}');
  await writeFile(path.join(root,'index.html'),'<head></head><body>download guide v{{VERSION}}</body>');
  const url=pathToFileURL(path.join(root,'scripts/build-public.mjs')).href;
  const html=await buildPublic(url);
@@ -20,6 +23,10 @@ test('public guide build enforces CSP, current version and preserved terms witho
  assert.equal(await readFile(path.join(root,'dist/LICENSE.txt'),'utf8'),'terms');
  assert.equal(await readFile(path.join(root,'dist/narration-guide.pdf'),'utf8'),'%PDF-1.7\nfixture\n%%EOF');
  assert.equal(await readFile(path.join(root,'dist/narration-api-guide.pdf'),'utf8'),'%PDF-1.7\napi fixture\n%%EOF');
+ assert.equal(await readFile(path.join(root,'dist/narration-openai-guide.pdf'),'utf8'),'%PDF-1.7\nOpenAI fixture\n%%EOF');
+ const mcpGuide=await readFile(path.join(root,'dist/mcp-guide.html'),'utf8');
+ assert.match(mcpGuide,/href="mcp-guide-style.css"/);
+ assert.ok(verifyBuiltSecurity(mcpGuide));
  assert.deepEqual(await readFile(path.join(root,'dist/narrated-video-production.zip')),await makeSkillArchive(root));
  await writeFile(path.join(root,'index.html'),'<head></head><button onclick="bad()">');
  await assert.rejects(buildPublic(url),/Inline event/);

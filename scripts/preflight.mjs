@@ -9,7 +9,7 @@ export function allowedFile(relative) {
   if(/(^|\/)(\.env[^/]*|\.npmrc|job\.json|production\.json|active-project\.json|video-receipt\.json|credentials[^/]*|auth\.json)$/.test(relative))return false;
   if(['docs/assets/demo-site-button.png','docs/assets/demo-site-button.svg','docs/assets/local-download-banner.png','docs/assets/manual-pdf-banner.png'].includes(relative))return true;
   if(/^scripts\/hyperframes-runtime\/package(-lock)?\.json$/.test(relative))return true;
-  return /^(package(-lock)?\.json|\.gitignore|\.gitattributes|start_narration_studio\.bat|launch\.mjs|LICENSE|index\.html|public\/LICENSE\.txt|README\.md|THIRD_PARTY_NOTICES\.md|scripts\/(bootstrap\.ps1|[^/]+\.mjs|recording-runtime\/package(-lock)?\.json)|tests\/[^/]+\.test\.mjs|docs\/(narration-(?:api-)?guide\.pdf|manuals\/(?:build_api_guide\.py|update_operation_guide\.py|api_guide_content\.json|README\.md)|deploy\.md|publication\.md|note-draft\.md|licenses\/(?:previous-notices\.md|furu-application-terms-2026-10-08\.txt)|releases\/v\d+\.\d+\.\d+\.md|screenshots\/[A-Za-z0-9_-]+(?:\.\d+){0,2}\.(png|jpg|jpeg|webp))|runtime\/[^/]+\.(mjs|tsx)|runtime\/tests\/[^/]+\.test\.mjs|runtime\/ui\/(app\.mjs|promo-tools\.mjs|index\.html|style\.css|mcp-guide\.html)|mcp\/(server\.mjs|skill-archive\.mjs|skills\/narrated-video-production\/(SKILL\.md|agents\/openai\.yaml))|runtime\/vendor\/[A-Za-z0-9_.\/-]+)$/.test(relative);
+  return /^(package(-lock)?\.json|\.gitignore|\.gitattributes|start_narration_studio\.bat|launch\.mjs|LICENSE|index\.html|public\/LICENSE\.txt|README\.md|THIRD_PARTY_NOTICES\.md|scripts\/(bootstrap\.ps1|[^/]+\.mjs|recording-runtime\/package(-lock)?\.json)|tests\/[^/]+\.test\.mjs|docs\/(narration-(?:(?:api|openai)-)?guide\.pdf|manuals\/(?:build_api_guide\.py|update_operation_guide\.py|api_guide_content\.json|README\.md)|deploy\.md|publication\.md|note-draft\.md|licenses\/(?:previous-notices\.md|furu-application-terms-2026-10-08\.txt)|releases\/v\d+\.\d+\.\d+\.md|screenshots\/[A-Za-z0-9_-]+(?:\.\d+){0,2}\.(png|jpg|jpeg|webp))|runtime\/stage\.py|runtime\/[^/]+\.(mjs|tsx)|runtime\/tests\/[^/]+\.test\.mjs|runtime\/ui\/(app\.mjs|cinema-panel\.mjs|promo-tools\.mjs|index\.html|style\.css|mcp-guide\.html)|mcp\/(server\.mjs|skill-archive\.mjs|skills\/narrated-video-production\/(SKILL\.md|agents\/openai\.yaml))|runtime\/vendor\/[A-Za-z0-9_.\/-]+)$/.test(relative);
 }
 export function validateDependencyAudit(result) {
   const counts=result?.metadata?.vulnerabilities;
@@ -33,7 +33,7 @@ export async function audit(root,{tracked=false}={}) {
       if(entry.isSymbolicLink())throw new Error('RELEASE_SYMLINK_REJECTED');
       if(entry.isDirectory()){await walk(path.join(dir,entry.name),rel+'/');continue;}
       if(!allowedFile(rel))throw new Error('RELEASE_FILE_REJECTED: '+rel);
-      if(['docs/narration-guide.pdf','docs/narration-api-guide.pdf'].includes(rel)){
+      if(['docs/narration-guide.pdf','docs/narration-api-guide.pdf','docs/narration-openai-guide.pdf'].includes(rel)){
         const pdf=await readFile(path.join(root,rel));
         if(pdf.subarray(0,5).toString()!=='%PDF-'||!pdf.subarray(-1024).toString().includes('%%EOF'))throw new Error('DOCUMENTATION_PDF_INVALID');
       }
@@ -41,7 +41,7 @@ export async function audit(root,{tracked=false}={}) {
         try{validateAsset(entry.name,await readFile(path.join(root,rel)));}
         catch{throw new Error('DOCUMENTATION_IMAGE_INVALID: '+rel);}
       }
-      if(/\.(json|mjs|tsx|md|html|css|bat|ps1|svg)$/.test(rel)) {
+      if(/\.(json|mjs|py|tsx|md|html|css|bat|ps1|svg)$/.test(rel)) {
         const text=await readFile(path.join(root,rel),'utf8');
         if(/AIza[\w-]{35}|sk-(?:proj-)?[A-Za-z0-9_-]{24,}|gh[pousr]_[A-Za-z0-9]{30,}/.test(text))throw new Error('RELEASE_SECRET_REJECTED');
         if(rel.startsWith('runtime/vendor/voice-samples/')&&rel.endsWith('.json')) {

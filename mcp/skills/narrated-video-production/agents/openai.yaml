@@ -1,4 +1,4 @@
 interface:
   display_name: "ナレーション動画・アプリ紹介"
-  short_description: "実画面を録画・カット編集し、字幕付き紹介動画を確認"
+  short_description: "GeminiとOpenAIを切り替え、実画面やBlenderで紹介動画を制作"
   default_prompt: "ナレーション動画メーカーで、指定したデモ画面を録画し、見せ場のカットと字幕を組み立てて、確認用MP4を書き出してください。"

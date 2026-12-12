@@ -1,3 +1,4 @@
+import {PLAN} from '../runtime/cinema-options.mjs';
 import {McpServer} from '@modelcontextprotocol/server';
 import {StdioServerTransport} from '@modelcontextprotocol/server/stdio';
 import * as z from 'zod/v4';
@@ -43,6 +44,7 @@ const revision=z.string().regex(/^[a-f0-9]{64}$/);
 const identity={projectId:z.string().max(40),revision,productionRevision:revision};
 tool('studio_project','Read the current project, imported screenshots and local render status. Requires MCP approval in the app.','project',z.object({}).strict(),true);
 tool('studio_render_preview','Render the current prepared narration and artwork for human review. Uses existing audio only. Does not approve or finalize.','preview',z.object(identity).strict(),false);
+tool('studio_cinema','OpenAI narration and Blender. Requires OpenAI selected and MCP allowed in the current studio. Use studio_project first. Pass cinema.revision as version. Read catalog, then plan from a short brief or supply cuts. Show readings before render. Only plan and render with explicit generation consent. rehearse uses only a local Windows Japanese guide voice, never the selected API. remix keeps matching cached OpenAI narration and makes no API calls. Poll status until running=false. Output is a local preview.','cinema',z.object({...identity,version:revision,op:z.enum(['catalog','detect','save','plan','rehearse','render','remix','status','cancel']),plan:PLAN.optional(),consent:z.boolean().optional()}).strict(),false,true);
 const recordingFile=z.string().regex(/^[a-f0-9]{64}\.mp4$/);
 const recordingStep=z.discriminatedUnion('action',[
   z.object({action:z.literal('click'),target:z.string().min(1).max(120)}).strict(),

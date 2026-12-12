@@ -23,9 +23,9 @@ W,H=A4;M=45;CW=W-2*M;INK=HexColor('#17354a');TEAL=HexColor('#087c86')
 styles={'text':ParagraphStyle('text',fontName='JP',fontSize=11,leading=19,textColor=INK,wordWrap='CJK'),'small':ParagraphStyle('small',fontName='JP',fontSize=9,leading=15,textColor=TEAL,wordWrap='CJK'),'heading':ParagraphStyle('heading',fontName='JPB',fontSize=14,leading=23,textColor=TEAL,wordWrap='CJK'),'cell':ParagraphStyle('cell',fontName='JP',fontSize=10,leading=17,textColor=INK,wordWrap='CJK')}
 def para(text,style='text'):return Paragraph(escape(text),styles[style])
 def build(kind):
- pages=DATA[kind];title=DATA['app']+(' 操作マニュアル' if kind=='manual' else ' API設定ガイド');p=OUT/(DATA['stem']+('-manual.pdf' if kind=='manual' else '-api-guide.pdf'));c=canvas.Canvas(str(p),pagesize=A4);c.setTitle(title);c.setAuthor(DATA['app']);layout=[]
+ pages=DATA[kind];labels={'manual':'操作マニュアル','api':'API設定ガイド','openai':'OpenAI制作マニュアル'};suffixes={'manual':'-manual.pdf','api':'-api-guide.pdf','openai':'-openai-guide.pdf'};title=DATA['app']+' '+labels[kind];p=OUT/(DATA['stem']+suffixes[kind]);c=canvas.Canvas(str(p),pagesize=A4);c.setTitle(title);c.setAuthor(DATA['app']);layout=[]
  for i,page in enumerate(pages,1):
-  c.setFillColor(TEAL);c.rect(0,H-6,W,6,fill=1,stroke=0);c.setFont('JPB',9);c.drawString(M,H-34,DATA['app']+' | '+('操作ガイド' if kind=='manual' else 'API準備・接続ガイド'));y=H-66
+  c.setFillColor(TEAL);c.rect(0,H-6,W,6,fill=1,stroke=0);c.setFont('JPB',9);c.drawString(M,H-34,DATA['app']+' | '+labels[kind]);y=H-66
   for text,style,gap in [(page['title'],'heading',12),(page['lead'],'small',20)]:
    o=para(text,style);h=o.wrap(CW,H)[1];o.drawOn(c,M,y-h);y-=h+gap
   for b in page['blocks']:
@@ -62,4 +62,4 @@ def verify(p,layout):
   sheet.save(RENDER/(p.stem+f'-sheet-{start//4+1}.png'))
  return {'filename':p.name,'version':DATA['version'],'pages':len(layout),'sha256':hashlib.sha256(p.read_bytes()).hexdigest(),'links':links,'layout':layout,'bounds':'pass','visual':'pending'}
 if __name__=='__main__':
- reports=[verify(*build(kind)) for kind in ['api']];(OUT/'manual-qa.json').write_text(json.dumps(reports,ensure_ascii=False,indent=2),encoding='utf-8');print(json.dumps(reports,ensure_ascii=False))
+ reports=[verify(*build(kind)) for kind in ['api','openai']];(OUT/'manual-qa.json').write_text(json.dumps(reports,ensure_ascii=False,indent=2),encoding='utf-8');print(json.dumps(reports,ensure_ascii=False))

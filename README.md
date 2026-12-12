@@ -6,9 +6,25 @@ Operation guide / 操作ガイド: Open the PDF to review the application workfl
 
 Read both Japanese A4 guides from the app header or the public installation page. / 日本語A4の操作・API設定ガイドは、アプリ上部と公開導入ページから別タブで開けます。
 
-# Narrated Video Maker / ナレーション動画メーカー v1.5.2
+# Narrated Video Maker / ナレーション動画メーカー v2.0.0
 
-[Release notes / 更新内容](docs/releases/v1.5.2.md)
+[Release notes / 更新内容](docs/releases/v2.0.0.md) · [OpenAI production PDF / OpenAI制作マニュアル（PDF）](docs/narration-openai-guide.pdf)
+
+## OpenAI and Blender / OpenAIとBlenderで作る
+
+OpenAI starts with GPT-6.3 Astra as the planning model. Use the model menu after connecting to see the compatible models available to the account. The voice and image settings are separate. / 台本・演出の初期モデルはGPT-6.3 Astraです。接続後のメニューにはそのアカウントで利用できる対応モデルが表示されます。声と画像のモデルは別に選びます。
+
+| Mode / モード | Typical use / 設定 |
+| --- | --- |
+| Standard / スタンダード | Captions, narration, imported media and BGM / 字幕、ナレーション、登録素材とBGM |
+| Professional / プロフェッショナル | 3D backgrounds, color and text motion / 3D背景、配色、文字の動き |
+| Cinematic / シネマティック | Camera movement and focal length / カメラ動作、焦点距離 |
+| Hyper / ハイパー | Particles and impact effects / 粒子、衝撃エフェクト |
+| Ultimate Spectacle / 超絶スペクタクル | Simulated motion and optional inspection of speech and representative images / 物理演出、任意の音声・代表画像検査 |
+
+Blender 4.5 LTS for Windows x64 is used to render 3D backgrounds in Professional and higher modes. An existing compatible installation is detected. Otherwise, open the Blender setup button in the OpenAI studio, wait for download and verification, then check detection again. Standard scenes and uploaded background footage do not require Blender rendering. / プロフェッショナル以上で3D背景を描画するときはWindows x64用のBlender 4.5 LTSが必要です。対応するBlenderを検出できない場合はOpenAI映像スタジオの導入ボタンから取得と検証を行い、再検出します。スタンダードや持ち込み素材の背景はBlender描画を必要としません。
+
+Use the panel to edit the speaking text, captions, camera, and backgrounds. MCP can use the same project and plan through `studio_project` and `studio_cinema`. If the narration stays the same, the remix action can reuse the saved OpenAI voice. / 読み、字幕、カメラ、背景は手動パネルで調整できます。MCPでは `studio_project` と `studio_cinema` で同じ制作を扱えます。読みと声の設定が同じなら、前回のOpenAI音声で映像・音の演出を再調整できます。
 
 Start an app explainer with the official app name on a title screen and in the first spoken line. New productions enable the opening title by default. Set the title and its reading before generating the video. Existing projects can enable the same option under the script settings. / アプリ紹介では、冒頭に正式名を表示し、最初のナレーションで読み上げます。新規制作では「冒頭にタイトルと読み上げを入れる」が初期状態で有効です。動画を作る前に、タイトルとその読みを確定してください。手入力で作る場合もMCP経由で書き出す場合もこの設定を使います。保存済みの制作では台本の設定から有効にできます。短尺紹介フォームと `studio_render_promo` で読み上げ音声を使うときは、冒頭タイトル用と本文用の音声を分けます。 / The setting covers manual production and the MCP preview. For narrated short promos, provide a separate title-call audio file before the body narration.
 
@@ -36,6 +52,8 @@ Use **使い方マニュアル（PDF）** in the app header to read the bundled 
 **Earlier walkthrough / 旧版の操作ガイド（2分18秒）**. Follow a library book-return example from photos and a short script to voice selection, caption and reading review, video playback, and MP4 export. Gemini 3.8 Flash TTS (Sulafat) narrates the walkthrough and example, with music by Google Lyria 3.5. / 図書館の返却案内を例に、写真と台本の準備から、声選び、字幕と読みの確認、完成MP4の再生・保存までを実画面で紹介します。解説と作例の音声は Gemini 3.8 Flash TTS の Sulafat、BGMは Google Lyria 3.5 です。
 
 [Read the article and play the embedded video / 記事内で動画を再生する（note）](https://note.com/happy_duck780/n/n97d49c1c98b1)
+
+[Watch the v2.0.0 full walkthrough / v2.0.0全機能紹介を見る](https://furuyan1234.github.io/gemini-narration-studio/#walkthrough-v200). The walkthrough covers Gemini, OpenAI, Blender setup, MCP, and includes a 28-second Ultimate Spectacle example. / Gemini、OpenAI、Blenderの導入、MCPと、28秒の超絶スペクタクル作例を収録しています。
 
 [Watch the narrated v1.5.0 walkthrough and HyperFrames output sample on the installation page / 公開導入ページでv1.5.0の音声付き全体紹介とHyperFramesの書き出し作例を再生](https://furuyan1234.github.io/gemini-narration-studio/#walkthrough-v150)
 
@@ -72,7 +90,7 @@ In v1.5.2, the skill specifies Gemini TTS for both the opening title and body. R
 
 ## Requirements / 用意するもの
 
-Use Windows 10 or 11, x64, a writable local folder, an internet connection and your own Gemini API key. ARM and macOS are unverified. / Windows 10または11のx64版、書き込み可能な保存場所、インターネット接続、ご自身のGemini APIキーを用意してください。ARM版とmacOSは動作未確認です。
+Use Windows 10 or 11, x64, a writable local folder, an internet connection and your own API key for Gemini or OpenAI. ARM and macOS are unverified. / Windows 10または11のx64版、書き込み可能な保存場所、インターネット接続、ご自身のGeminiまたはOpenAIのAPIキーを用意してください。ARM版とmacOSは動作未確認です。
 
 The public website is a download and installation guide. Video processing runs on your PC after launching the batch file. Git, Python and a separately installed voice engine are unnecessary. / 公開サイトはダウンロードと導入案内です。動画処理はバッチで起動したPC上で行います。Git、Python、別の音声エンジンの導入は不要です。
 
@@ -107,9 +125,11 @@ Node.js is installed for the current user only when absent; the official ZIP has
 
 ## API setup / APIキーの登録
 
-This app uses **Gemini Developer API only**. Prepare a Gemini API key from Google AI Studio; **OpenAI API keys cannot be used**. / このアプリは **Gemini Developer API専用**です。Google AI StudioでGemini APIキーを用意してください。**OpenAI APIキーは使えません**。
+The studio supports Gemini Developer API and OpenAI API. Select your provider first and enter the corresponding key in the studio. / Gemini Developer APIとOpenAI APIに対応しています。先に提供元を選び、対応するAPIキーをアプリ内で登録します。
 
-Create or manage a key in [Google AI Studio](https://aistudio.google.com/api-keys); consult the [official key guide](https://ai.google.dev/gemini-api/docs/api-key). / [Google AI Studio](https://aistudio.google.com/api-keys)でキーを作成・確認します。操作は[Google公式のキー案内](https://ai.google.dev/gemini-api/docs/api-key)も確認してください。
+For OpenAI, use the [OpenAI Platform](https://platform.openai.com/api-keys) and the [OpenAI production guide / OpenAI制作マニュアル](docs/narration-openai-guide.pdf). / OpenAIではOpenAI Platformでキーを用意し、OpenAI制作マニュアルに沿って設定します。
+
+Create or manage a Gemini key in [Google AI Studio](https://aistudio.google.com/api-keys); consult the [official key guide](https://ai.google.dev/gemini-api/docs/api-key). / [Google AI Studio](https://aistudio.google.com/api-keys)でキーを作成・確認します。操作は[Google公式のキー案内](https://ai.google.dev/gemini-api/docs/api-key)も確認してください。
 
 Open the API section at the top, enter the key in the app and register it. Use the connection check before sending materials. A registered key alone does not prove access to every generation model. / アプリ上部のAPI欄を開き、キーを入力して登録します。素材を送信する前に接続確認を行ってください。登録済みの表示だけで全生成モデルの利用権限があるとは限りません。
 
@@ -246,6 +266,10 @@ An empty setup disables workflow pause as well. Once the production has content,
 - [GitHub](https://github.com/FURUYAN1234/clip-drop) · [note](https://note.com/happy_duck780/n/n8a38199a75db)
 
 ## 更新履歴 / Changelog
+
+### v2.0.0 (2026-12-12)
+
+OpenAI and Blender production, five video modes, a shared hand-editing and MCP workflow, and a dedicated OpenAI manual. / OpenAIとBlenderでの制作、5段階の映像モード、手動とMCPで共通の制作手順、OpenAI専用マニュアルを追加しました。
 
 ### v1.5.2 (2026-12-09)
 

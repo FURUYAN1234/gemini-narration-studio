@@ -22,7 +22,7 @@ export function parseMusic(response){
 }
 export function normalizeMusic(input){
  if(input===undefined||input===null)return undefined;
- if(!input||Object.keys(input).some(k=>!['file','signature','direction','model','durationSeconds','level'].includes(k))||!/^[a-f0-9]{64}\.mp3$/.test(input.file)||typeof input.signature!=='string'||!input.signature.length||input.signature.length>200000||typeof input.direction!=='string'||input.direction.length>2000||input.model!==MUSIC_MODEL||!Number.isFinite(input.durationSeconds)||input.durationSeconds<1||input.durationSeconds>1200||!Number.isFinite(input.level)||input.level<0.02||input.level>0.35)throw new Error('INVALID_MUSIC');
+ if(!input||Object.keys(input).some(k=>!['file','signature','direction','model','durationSeconds','level'].includes(k))||!/^[a-f0-9]{64}\.mp3$/.test(input.file)||typeof input.signature!=='string'||!input.signature.length||input.signature.length>200000||typeof input.direction!=='string'||input.direction.length>2000||![MUSIC_MODEL,'studio-score'].includes(input.model)||!Number.isFinite(input.durationSeconds)||input.durationSeconds<1||input.durationSeconds>1200||!Number.isFinite(input.level)||input.level<0.02||input.level>0.35)throw new Error('INVALID_MUSIC');
  return {file:input.file,signature:input.signature,direction:input.direction,model:input.model,durationSeconds:input.durationSeconds,level:input.level};
 }
 const clamp=v=>Math.max(0,Math.min(1,v));
