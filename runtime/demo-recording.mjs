@@ -14,7 +14,7 @@ const exec=promisify(execFile);
 const manifests=fileURLToPath(new URL('../scripts/recording-runtime/',import.meta.url));
 const localHome=process.env.LOCALAPPDATA||os.homedir();
 
-export function recordingRuntime(cache=process.env.NARRATION_STUDIO_RECORDING_CACHE||path.join(localHome,'GeminiNarrationStudio','recording')) {
+export function recordingRuntime(cache=process.env.NARRATION_STUDIO_RECORDING_CACHE||path.join(localHome,'GeminiNarrationStudio','recording'),{rendererRoot}={}) {
   let state='checking',chrome,install;
   const status=()=>state;
   const setup=async()=>{
@@ -32,6 +32,7 @@ export function recordingRuntime(cache=process.env.NARRATION_STUDIO_RECORDING_CA
     };
     const readyBrowser=async()=>{
       const browser=load();
+      if(rendererRoot&&await existingVideoBrowser(rendererRoot).catch(()=>null))return browser;
       const executable=browser.executablePath();
       const relative=path.relative(browserCache,executable);
       const [browserDirectory]=relative.split(path.sep);
@@ -53,6 +54,7 @@ export function recordingRuntime(cache=process.env.NARRATION_STUDIO_RECORDING_CA
       const cli=path.join(path.dirname(process.execPath),'node_modules','npm','bin','npm-cli.js');
       await exec(process.execPath,[cli,'ci','--ignore-scripts','--no-audit','--no-fund','--registry=https://registry.npmjs.org','--fetch-retries=0'],runOptions);
     }
+    try{return await readyBrowser();}catch{}
     // The full Chromium archive can take longer to extract on Windows than the npm package.
     await exec(process.execPath,[path.join(packageRoot,'cli.js'),'install','--no-shell','chromium'],{...runOptions,timeout:720_000});
     return readyBrowser();

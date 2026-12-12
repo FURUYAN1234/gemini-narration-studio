@@ -32,6 +32,13 @@ test('recording runtime retries an incomplete Chromium extraction and waits for 
   const recorder=recordingRuntime(cache);
   assert.equal(await recorder.prepare(),false);
   assert.equal(recorder.status(),'unavailable');
+  await writeFile(path.join(packageDir,'cli.js'),'process.exit(77);');
+  const rendererBrowser=path.join(cache,'node_modules','.remotion','chrome-headless-shell','fixture','chrome-headless-shell.exe');
+  await mkdir(path.dirname(rendererBrowser),{recursive:true});
+  await writeFile(rendererBrowser,'installed renderer browser');
+  const sharedRecorder=recordingRuntime(cache,{rendererRoot:cache});
+  assert.equal(await sharedRecorder.prepare(),true);
+  assert.equal(sharedRecorder.status(),'ready');
   await writeFile(path.join(packageDir,'cli.js'),'require("node:fs").writeFileSync('+JSON.stringify(marker)+',"");');
   assert.equal(await recorder.prepare(),true);
   assert.equal(recorder.status(),'ready');

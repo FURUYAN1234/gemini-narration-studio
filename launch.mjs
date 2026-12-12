@@ -116,7 +116,7 @@ export async function launch(args=process.argv.slice(2),home=os.homedir()) {
   if(Number(process.versions.node.split('.')[0])<22)throw new Error('NODE_22_REQUIRED');
   const config=options(args,home);
   process.chdir(appRoot);
-  const recording=recordingRuntime();
+  const recording=recordingRuntime(undefined,{rendererRoot:appRoot});
   const prepareRecording=()=>recording.prepare().then(ready=>console.log(ready?'NARRATION_RECORDING_READY':'NARRATION_RECORDING_SETUP_UNAVAILABLE: 録画機能だけ再試行できます。'));
   if(config.setupOnly){
     await ensureSetup();
