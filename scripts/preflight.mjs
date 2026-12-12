@@ -7,6 +7,7 @@ import {validateAsset} from '../runtime/production.mjs';
 export function allowedFile(relative) {
   if(/(^|\/)(\.git|node_modules|output|data|dist)(\/|$)/.test(relative))return false;
   if(/(^|\/)(\.env[^/]*|\.npmrc|job\.json|production\.json|active-project\.json|video-receipt\.json|credentials[^/]*|auth\.json)$/.test(relative))return false;
+  if(relative==='public/narrated-video-maker-walkthrough-v2.0.1.ja.vtt')return true;
   if(['docs/assets/demo-site-button.png','docs/assets/demo-site-button.svg','docs/assets/local-download-banner.png','docs/assets/manual-pdf-banner.png'].includes(relative))return true;
   if(/^scripts\/hyperframes-runtime\/package(-lock)?\.json$/.test(relative))return true;
   return /^(package(-lock)?\.json|\.gitignore|\.gitattributes|start_narration_studio\.bat|launch\.mjs|LICENSE|index\.html|public\/LICENSE\.txt|README\.md|THIRD_PARTY_NOTICES\.md|scripts\/(bootstrap\.ps1|[^/]+\.mjs|recording-runtime\/package(-lock)?\.json)|tests\/[^/]+\.test\.mjs|docs\/(narration-(?:(?:api|openai)-)?guide\.pdf|manuals\/(?:build_api_guide\.py|update_operation_guide\.py|api_guide_content\.json|README\.md)|deploy\.md|publication\.md|note-draft\.md|licenses\/(?:previous-notices\.md|furu-application-terms-2026-10-08\.txt)|releases\/v\d+\.\d+\.\d+\.md|screenshots\/[A-Za-z0-9_-]+(?:\.\d+){0,2}\.(png|jpg|jpeg|webp))|runtime\/stage\.py|runtime\/[^/]+\.(mjs|tsx)|runtime\/tests\/[^/]+\.test\.mjs|runtime\/ui\/(app\.mjs|cinema-panel\.mjs|promo-tools\.mjs|index\.html|style\.css|mcp-guide\.html)|mcp\/(server\.mjs|skill-archive\.mjs|skills\/narrated-video-production\/(SKILL\.md|agents\/openai\.yaml))|runtime\/vendor\/[A-Za-z0-9_.\/-]+)$/.test(relative);
@@ -41,7 +42,7 @@ export async function audit(root,{tracked=false}={}) {
         try{validateAsset(entry.name,await readFile(path.join(root,rel)));}
         catch{throw new Error('DOCUMENTATION_IMAGE_INVALID: '+rel);}
       }
-      if(/\.(json|mjs|py|tsx|md|html|css|bat|ps1|svg)$/.test(rel)) {
+      if(/\.(json|mjs|py|tsx|md|html|css|bat|ps1|svg|vtt)$/.test(rel)) {
         const text=await readFile(path.join(root,rel),'utf8');
         if(/AIza[\w-]{35}|sk-(?:proj-)?[A-Za-z0-9_-]{24,}|gh[pousr]_[A-Za-z0-9]{30,}/.test(text))throw new Error('RELEASE_SECRET_REJECTED');
         if(rel.startsWith('runtime/vendor/voice-samples/')&&rel.endsWith('.json')) {

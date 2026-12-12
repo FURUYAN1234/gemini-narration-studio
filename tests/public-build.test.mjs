@@ -8,6 +8,10 @@ test('public guide build enforces CSP, current version and preserved terms witho
  await writeFile(path.join(root,skill,'SKILL.md'),'skill fixture');
  await writeFile(path.join(root,skill,'agents/openai.yaml'),'agent fixture');
  await writeFile(path.join(root,'package.json'),'{"version":"9.8.7"}');
+ const track='narrated-video-maker-walkthrough-v2.0.1.ja.vtt';
+ const captions=await readFile(new URL('../public/'+track,import.meta.url),'utf8');
+ assert.match(captions,/^WEBVTT/);
+ await writeFile(path.join(root,'public',track),captions);
  await writeFile(path.join(root,'public/LICENSE.txt'),'terms');
  await writeFile(path.join(root,'docs/narration-guide.pdf'),'%PDF-1.7\nfixture\n%%EOF');
  await writeFile(path.join(root,'docs/narration-api-guide.pdf'),'%PDF-1.7\napi fixture\n%%EOF');
@@ -17,6 +21,7 @@ test('public guide build enforces CSP, current version and preserved terms witho
  await writeFile(path.join(root,'index.html'),'<head></head><body>download guide v{{VERSION}}</body>');
  const url=pathToFileURL(path.join(root,'scripts/build-public.mjs')).href;
  const html=await buildPublic(url);
+ assert.equal(await readFile(path.join(root,'dist',track),'utf8'),captions);
  assert.ok(verifyBuiltSecurity(html));
  assert.match(html,/v9.8.7/);
  assert.doesNotMatch(html,/\{\{VERSION\}\}/);
