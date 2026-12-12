@@ -5,7 +5,7 @@ import {mkdtemp,readFile,writeFile,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {musicTimeline} from './music.mjs';
-export function score(seconds,{bgm=true,sfx=true,volume=36,style='nova',mode,intensity=85,impact=false}={},cues=[0]){
+export function score(seconds,{bgm=true,sfx=true,volume=36,style='nova',mode,intensity=85,impact=false,fadeSeconds=.28}={},cues=[0]){
  const pcm=Buffer.alloc(2*Math.ceil(seconds*24000));
  const beat=60/(style==='ember'?136:116),notes=[110,164.814,220,329.63,440,659.25,880,987.77];
  let k=0,seed=1781,low=0;
@@ -23,17 +23,17 @@ export function score(seconds,{bgm=true,sfx=true,volume=36,style='nova',mode,int
     +(.14*(noise-low)*Math.exp(-85*(t%(beat/2))))+(step%2?.28*low*Math.exp(-13*tick):0);
   const synth=.17*(s(phase*pluck)+.25*s(phase*pluck*2))*Math.exp(-10*(t%(beat/2)));
   const score=bgm?((pad+synth)*(.77-.23*Math.cos(tau*tick/beat))+rhythm):0;
-  const fx=sfx?.48*s(tau*(43*x+3.5*(1-Math.exp(-30*x))))*Math.exp(-6*x)+.35*low*(Math.exp(-6*x)+Math.exp(-8*next))+.09*s(tau*(470*x-48*x*x))*Math.exp(-7*x):0;
+  const fx=sfx?.48*s(tau*(43*x+3.5*(1-Math.exp(-30*x))))*Math.exp(-6*x)+.35*low*(Math.exp(-6*x)+(k+1<cues.length?Math.exp(-8*next):0))+.09*s(tau*(470*x-48*x*x))*Math.exp(-7*x):0;
   const hitImpact=.62*s(tau*(48*x+2.45*(1-Math.exp(-29*x))))*Math.exp(-5.9*x);
   const blast=.43*(noise-low)*Math.exp(-19*x)+.42*low*Math.exp(-7*x);
-  const pre=next<.64?(.11*noise+.42*low+.16*s(tau*(155*next+105*next*next)))*Math.pow(1-next/.64,1.8):0;
+  const pre=k+1<cues.length&&next<.64?(.11*noise+.42*low+.16*s(tau*(155*next+105*next*next)))*Math.pow(1-next/.64,1.8):0;
   const snapTime=x-.22;
   const snap=snapTime>0?.20*(noise-low)*Math.exp(-21*snapTime):0;
   const digital=.1*s(tau*(420*x-73*x*x))*Math.exp(-10*x);
   const trailer=mode==='ultimate'&&intensity>=90;
   const emphasis=sfx&&trailer&&impact?(hitImpact+blast+pre+snap+digital)*(.74+.24*(intensity-90)/10):fx*.6;
   const voiceSpace=trailer?.73+.27*Math.exp(-6*x):1;
-  pcm.writeInt16LE(Math.round(28500*Math.tanh(score*volume/100*voiceSpace+emphasis)*Math.min(1,t/.025,(seconds-t)/.28)),i*2);
+  pcm.writeInt16LE(Math.round(28500*Math.tanh(score*volume/100*voiceSpace+emphasis)*Math.min(1,t/.025,(seconds-t)/fadeSeconds)),i*2);
  }
  return wrapPCM(pcm);
 }

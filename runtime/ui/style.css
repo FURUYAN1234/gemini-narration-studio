@@ -223,6 +223,9 @@ button.emergency-stop:focus-visible{outline:3px solid #fde047;outline-offset:3px
 .film-grid input[type=checkbox]{width:18px;height:18px}
 #film-blender,.film-shot{border:1px solid var(--border);background:var(--panel);border-radius:12px;padding:14px;margin:12px 0}
 .film-shot .film-actions{margin:0}.film-shot strong{margin-right:auto;letter-spacing:.09em}
+#film-transfer{font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums;margin:6px 0 14px}
+#film-phase,#film-transfer{overflow-wrap:anywhere;min-width:0}
+#film-progress:not([hidden]){display:block;accent-color:var(--accent)}
 #film-preview,#film-progress{width:100%;max-width:960px}#film-link,#film-download{color:var(--fg);text-decoration:underline;text-underline-offset:4px}
 #film-warning:empty{display:none}#film-warning{padding:12px;border-left:4px solid orange}#film-dirty,#film-estimate,#film-catalog-info{font-size:14px;color:var(--muted)}
 @media(max-width:550px){#cinema-panel{padding:14px}.film-shot{padding:10px}.film-shot .film-actions{gap:6px}.film-shot strong{width:100%}.film-actions button{max-width:100%;white-space:normal}}

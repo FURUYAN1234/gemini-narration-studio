@@ -93,3 +93,17 @@ test('guide audio and synthesized score are valid, silence switch affects actual
  const muted=score(1,{bgm:false,sfx:false}),music=score(1,{bgm:true,sfx:false});
  assert.ok(muted.subarray(44).every(x=>x===0));assert.ok(music.subarray(44).some(x=>x!==0));
 });
+
+test('final cut fades smoothly without a transition hit into silence',()=>{
+ const cfg={bgm:false,sfx:true,mode:'ultimate',intensity:96,impact:true,fadeSeconds:1.3};
+ const closing=score(5,cfg,[0]),transition=score(5,cfg,[0,4.8]);
+ function peak(buffer,from,to){
+  let max=0;
+  for(let i=Math.ceil(from*24000);i<to*24000;i++)max=Math.max(max,Math.abs(buffer.readInt16LE(44+i*2)));
+  return max;
+ }
+ assert.ok(peak(closing,4.5,4.79)<5);
+ assert.ok(peak(transition,4.5,4.79)>100);
+ const bed=score(5,{...cfg,bgm:true,sfx:false},[0]);
+ assert.ok(peak(bed,4.93,5)<peak(bed,3.7,4.2)*.2);
+});

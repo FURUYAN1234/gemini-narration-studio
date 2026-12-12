@@ -10,11 +10,11 @@
 <p><a href="narration-openai-guide.pdf">OpenAI制作マニュアル（PDF）</a> ・ <a href="narration-api-guide.pdf">API設定ガイド（PDF）</a></p>
 <h2>短い紹介動画とMCP連携</h2><p>画面や録画から短い紹介動画をPC上で書き出せます。見出しや字幕、場面の指定に応じて背景・動き・BGM・切り替え音を調整します。制作画面から演出やBGMを提案させる場合はGemini APIキーを使います。MCPで演出を指定し、自動BGMをオフにすれば、APIキーなしで書き出せます。制作画面の「MCP導入ガイド」と「制作スキルを取得」から、対応AIに接続し、素材の確認や書き出しに進めます。</p><p>従来の透かしは画面でオフにできます。動画の末尾には使用した制作環境が表示されます。</p>
 <p>Windowsで通常起動すると、紹介動画用のHyperFramesと専用FFmpegを自動で準備します。展開したZIPではバッチをダブルクリックし、Gitで取得した場合は <code>npm start</code> でも起動できます。「書き出し方式」の「自動」は、準備済みならHyperFrames、準備に失敗したときはRemotionを使います。通信や書き込み権限を確認し、再起動すると準備を再試行できます。操作録画に記録された操作名と時刻から手順を表示でき、MCPから強調枠や比較図も指定できます。</p>
-<h2 id="walkthrough-v200">v2.0.0の全機能紹介</h2>
-<p>起動、Geminiでの制作、台本・声・字幕と読みの確認、書き出し、MCP、OpenAIとBlenderを紹介します。終盤には28秒の超絶モード作例が入ります。</p>
-<figure><video controls playsinline preload="metadata" style="display:block;width:100%;height:auto;aspect-ratio:16/9;background:#001a21;border-radius:16px" aria-label="ナレーション動画メーカー v2.0.0の全機能紹介"><source src="https://github.com/FURUYAN1234/gemini-narration-studio/releases/download/v2.0.0/narrated-video-maker-walkthrough-v2.0.0.mp4" type="video/mp4"></video>
+<h2 id="walkthrough-v200">v2.0.1の全機能紹介</h2>
+<p>起動、Geminiでの制作、台本・声・字幕と読みの確認、書き出し、MCP、OpenAIとBlenderを紹介します。超絶モード作例とエンドクレジットを含む4分32秒の動画です。日本語字幕はプレーヤーで切り替えられます。</p>
+<figure><video controls playsinline preload="metadata" style="display:block;width:100%;height:auto;aspect-ratio:16/9;background:#001a21;border-radius:16px" aria-label="ナレーション動画メーカー v2.0.1の全機能紹介"><source src="https://github.com/FURUYAN1234/gemini-narration-studio/releases/download/v2.0.1/narrated-video-maker-walkthrough-v2.0.1.mp4" type="video/mp4"><track kind="subtitles" srclang="ja" label="日本語" src="narrated-video-maker-walkthrough-v2.0.1.ja.vtt" default></video>
 <figcaption>OpenAIのMarinによる日本語ナレーション入り。Blender 4.5 LTSの導入方法と、映像・音に合わせたAstraの紹介作例を収録。</figcaption></figure>
-<p><a href="https://github.com/FURUYAN1234/gemini-narration-studio/releases/download/v2.0.0/narrated-video-maker-walkthrough-v2.0.0.mp4">全機能紹介のMP4を保存</a></p>
+<p><a href="https://github.com/FURUYAN1234/gemini-narration-studio/releases/download/v2.0.1/narrated-video-maker-walkthrough-v2.0.1.mp4">全機能紹介のMP4を保存</a> ・ <a href="narrated-video-maker-walkthrough-v2.0.1.ja.vtt" download>日本語字幕を保存（WebVTT）</a></p>
 <h2 id="walkthrough-v150">v1.5.0の全体紹介を見る</h2>
 <p>v1.5.0時点の操作を見られる過去版の全体紹介です。<a href="narrated-video-production.zip" download>制作スキルZIPを取得</a></p>
 <figure>

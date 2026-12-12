@@ -19,7 +19,24 @@ const fields=[
  ['particles','粒子数',[0,24000],5200,3],['impact','衝撃エフェクト',true,null,3],
  ['physics','物理演算',true,null,4],['review','音声・代表画像をAIで検査（追加料金）',false,null,4]
 ];
-const messages={NO_OPENAI_TAKE:'再利用できるOpenAI音声付き動画がありません。',VOICE_CACHE_INCOMPLETE:'読みや音声設定が前回と異なるカットがあります。前回と同じ読みに戻すか、OpenAIで音声を作成してください。',API_KEY_REQUIRED:'上の欄でOpenAIのキーを登録してください。',PROVIDER_MODEL_NOT_FOUND:'指定モデルを利用できません。モデル一覧を更新し、使用するモデルを選んでください。',INVALID_CINEMA_SETTINGS:'空の字幕や読み、設定の範囲をご確認ください。',TITLE_CALL_REQUIRED:'最初の字幕を正式タイトルに合わせ、本文を1カット以上追加してください。',BLENDER_REQUIRED:'Blenderをセットアップしてください。',BUSY:'処理中です。完了してから操作してください。',STALE_REVISION:'別の画面で変更されています。手元の編集を控えてから再読込してください。',ASSET_NOT_FOUND:'登録素材を選ぶか、別の背景を選んでください。'};
+function downloadText({received,total,speed,remaining}){
+ const size=n=>n<1e6?Math.floor(n/1000)+' KB':(n/1e6).toFixed(1)+' MB';
+ const amount=total?size(received)+' / '+size(total):size(received)+' 受信済み';
+ const rate=speed?size(speed)+'/秒':received?'':'速度を計測中';
+ const left=remaining?'残り約'+(remaining>=60?Math.floor(remaining/60)+'分':'')+(remaining%60?remaining%60+'秒':''):'';
+ return [amount,rate,left].filter(Boolean).join('　');
+}
+const messages={
+ BLENDER_DOWNLOAD_FAILED:'通信状態を確認し、もう一度導入してください。',
+ BLENDER_HASH_MISMATCH:'取得したファイルが公式版と一致しません。再度ダウンロードしてください。',
+ BLENDER_DISK_FULL:'ディスクの空き容量を確保してから再度導入してください。',
+ BLENDER_VERSION_MISMATCH:'展開した Blender のバージョンを確認できません。',
+ BLENDER_EXTRACT_FAILED:'ZIP の展開に失敗しました。空き容量と書き込み権限を確認してください。',
+ BLENDER_START_FAILED:'Blender を起動できません。Windows のローカルドライブで実行できるか確認してください。',
+ BLENDER_INSTALL_FAILED:'専用フォルダーに保存できません。書き込み権限を確認してください。',
+ BLENDER_TEST_FAILED:'テスト画像の作成または起動確認に失敗しました。',
+ WINDOWS_X64_REQUIRED:'自動導入は Windows x64 で利用できます。',
+ NO_OPENAI_TAKE:'再利用できるOpenAI音声付き動画がありません。',VOICE_CACHE_INCOMPLETE:'読みや音声設定が前回と異なるカットがあります。前回と同じ読みに戻すか、OpenAIで音声を作成してください。',API_KEY_REQUIRED:'上の欄でOpenAIのキーを登録してください。',PROVIDER_MODEL_NOT_FOUND:'指定モデルを利用できません。モデル一覧を更新し、使用するモデルを選んでください。',INVALID_CINEMA_SETTINGS:'空の字幕や読み、設定の範囲をご確認ください。',TITLE_CALL_REQUIRED:'最初の字幕を正式タイトルに合わせ、本文を1カット以上追加してください。',BLENDER_REQUIRED:'Blenderをセットアップしてください。',BUSY:'処理中です。完了してから操作してください。',STALE_REVISION:'別の画面で変更されています。手元の編集を控えてから再読込してください。',ASSET_NOT_FOUND:'登録素材を選ぶか、別の背景を選んでください。'};
 function control([k,name,type,def,level=0]){
  const body=typeof type==='boolean'?'<input type="checkbox" '+(type?'checked':'')+'> '+name:name+(type==='text'?'<textarea rows="2" maxlength="350">'+def+'</textarea>':Array.isArray(type)?'<input type="number" required min="'+type[0]+'" max="'+type[1]+'" value="'+def+'">':'<select>'+options(type)+'</select>');
  return '<label data-tier="'+level+'" class="'+(type==='text'?'wide':typeof type==='boolean'?'toggle':'')+'">'+body.replace(/<(input|textarea|select)/,'<$1 id="film-'+k+'"')+'</label>';
@@ -39,14 +56,14 @@ export function initCinema({api,get,render,message,dirty}){
  root.innerHTML='<div class="film-title"><h2>OpenAI 映像スタジオ</h2><span>30 FPS　/　16 : 9</span></div>'+
  '<fieldset id="film-controls"><div class="film-grid">'+fields.map(control).join('')+'</div>'+
  '<div class="film-actions"><button class="secondary" id="film-catalog">利用モデルを更新</button><span id="film-catalog-info"></span></div>'+
- '<div class="film-actions" id="film-blender"><strong id="film-engine">Blender を確認中</strong><button id="film-detect" class="secondary">再検出</button><button id="film-setup" hidden>Blender 4.5 を専用フォルダーに導入</button></div>'+
+ '<div class="film-actions" id="film-blender"><strong id="film-engine">Blender を確認中</strong><button id="film-detect" class="secondary">再検出</button><button id="film-setup" hidden>Blender 4.5 を専用フォルダーに導入</button></div></fieldset><fieldset id="film-editor">'+
  '<div class="film-grid"><label>正式タイトル<input id="film-title" maxlength="100" placeholder="冒頭で表示・読み上げ"></label><label class="wide">テーマ・長さ・演出の希望<textarea id="film-brief" rows="2" maxlength="3600" placeholder="例　約20秒。1カット1文、速いカメラと青い光で。"></textarea></label></div>'+
  '<div class="film-actions"><button id="film-plan">AIで絵コンテを作る（API利用）</button><button class="secondary" id="film-import">下の採用台本を取り込む</button></div>'+
  '<p class="help">AI作成・取り込みで下のカットを置き換えます。手入力の場合はタイトルから始めてください。共通編集で登録した画像・動画も背景に使えます。素材を選ぶと3D背景に優先します。</p>'+
  '<div id="film-list"></div><div class="film-actions"><button id="film-add" class="secondary">＋ カット追加</button><button class="secondary" id="film-save">設定とカットを保存</button><span id="film-dirty"></span></div>'+
  '<p id="film-estimate"></p><p class="help">AI作成はタイトル・指示とモードを、動画作成は読みと声の指示をOpenAIに送信します。AI検査は字幕・音声・代表画像も送ります。AI合成音声を使用します。映像・BGMは端末で作成します。</p>'+
  '<div class="film-actions"><button id="film-render">ナレーション動画を作る（API利用）</button><button class="secondary" id="film-remix" hidden>前回の音声で演出を再調整</button><button class="secondary" id="film-rehearse">仮ナレーションで試写（Windows・APIなし）</button></div></fieldset>'+
- '<div class="film-actions"><button class="secondary" id="film-cancel" hidden>処理を中止</button><span id="film-phase" role="status"></span></div><progress id="film-progress" max="100" hidden></progress><p id="film-warning" role="alert"></p>'+
+ '<div id="film-status"><div class="film-actions"><button class="secondary" id="film-cancel" hidden>処理を中止</button><span id="film-phase" role="status"></span></div><progress id="film-progress" aria-labelledby="film-phase" max="100" hidden></progress><div id="film-transfer" hidden></div></div><p id="film-warning" role="alert"></p>'+
  '<div id="film-result" hidden><h3 id="film-caption"></h3><video id="film-preview" controls playsinline preload="metadata"></video><div class="film-actions"><a id="film-link">動画を開く</a><a id="film-download">MP4を保存</a></div><p id="film-review"></p></div>';
  const f=k=>$('film-'+k),set=(node,v)=>{if(node.type==='checkbox')node.checked=v;else node.value=v??''};
  const val=node=>node.type==='checkbox'?node.checked:node.type==='number'?node.valueAsNumber:node.value;
@@ -115,10 +132,24 @@ export function initCinema({api,get,render,message,dirty}){
   if(edited&&rev!==c.revision)warn(new Error('STALE_REVISION'));
   if(!detected&&!c.running){detected='checking';void act('detect')}
   if(s.keyConfigured&&!seenKey&&!c.running&&!busy){seenKey=true;void act('catalog')}
-  f('controls').disabled=busy||c.running;f('cancel').hidden=!c.running;
-  f('progress').hidden=!c.running;f('progress').value=c.percent||0;
-  f('phase').textContent=(c.phase||'')+(c.running?'　'+(c.percent||0)+'%':'')+(c.error?'　'+(messages[c.error]||c.error):'');
-  f('engine').textContent=c.blender?'Blender '+c.blender+'　利用可能':detected==='checking'?'Blender を確認中…':'Blender 4.5 系を検出できませんでした';
+  f('editor').disabled=f('controls').disabled=busy||c.running;f('cancel').hidden=!c.running;
+  const setup=c.op==='setup',runningSetup=setup&&c.running;
+  // Keep cancellation outside disabled fieldsets and beside the active operation.
+  const anchor=setup?f('editor'):f('warning');
+  if(f('status').nextElementSibling!==anchor)anchor.before(f('status'));
+  const known=Number.isFinite(c.percent);
+  f('progress').hidden=!c.running;
+  if(known)f('progress').value=c.percent;else f('progress').removeAttribute('value');
+  const fraction=known&&c.running?'　'+(runningSetup&&c.percent===0?'1%未満':c.percent+'%'):'';
+  const error=c.error&&!(setup&&c.error==='CANCELED')?'　'+(messages[c.error]||c.error):'';
+  const label=(c.phase||'')+fraction+error;
+  if(f('phase').textContent!==label)f('phase').textContent=label;
+  const elapsed=runningSetup&&c.phaseStarted?Math.max(0,Math.floor((Date.now()-c.phaseStarted)/1000)):0;
+  const waiting=elapsed>=2?'経過 '+Math.floor(elapsed/60)+'分'+elapsed%60+'秒':'';
+  f('transfer').hidden=!c.download&&!waiting;
+  f('transfer').textContent=c.download?downloadText(c.download):waiting;
+  f('engine').textContent=runningSetup?'Blender 4.5 を導入中':c.blender?'Blender '+c.blender+'　利用可能':detected==='checking'?'Blender を確認中…':'Blender 4.5 系を検出できませんでした';
+  f('detect').hidden=runningSetup;
   f('setup').hidden=!!c.blender||c.running||detected!=='checked';
   const r=c.result;
   f('result').hidden=!r;
@@ -141,7 +172,7 @@ export function initCinema({api,get,render,message,dirty}){
    if(op!=='save'&&op!=='rehearse'&&op!=='remix'&&!s.keyConfigured){warn(new Error('API_KEY_REQUIRED'));$('api-settings').open=true;return}
   }
   const request={projectId:s.projectId,version:rev,op,consent:['setup','plan','render','rehearse','remix'].includes(op),plan:save?plan():undefined,...(op==='choose'?{options:plan().options}:{})};
-  if(op!=='detect'){busy=true;supplier.disabled=true;f('controls').disabled=true;f('warning').textContent=''}
+  if(op!=='detect'){busy=true;supplier.disabled=true;f('editor').disabled=f('controls').disabled=true;f('warning').textContent=''}
   try{
    const data=await api('cinema',request);if(s.projectId!==get().projectId)return;
    if(op==='catalog'){

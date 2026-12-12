@@ -340,6 +340,25 @@ glow.glare_type='FOG_GLOW';glow.quality='HIGH';glow.size=7
 out=nt.nodes.new('CompositorNodeComposite');nt.links.new(src.outputs[0],glow.inputs[0]);nt.links.new(glow.outputs[0],out.inputs[0])
 for area in b.context.screen.areas:
  if area.type=='VIEW_3D':area.spaces.active.region_3d.view_perspective='CAMERA';area.spaces.active.overlay.show_overlays=False
+# Ease the final camera move and animated geometry to a stop before the fade.
+# Sample only the tail; earlier keys and intermediate cuts keep their timing.
+if p.get('outro'):
+ end=n-5
+ start=max(1,end-72)
+ for action in D.actions:
+  for curve in action.fcurves:
+   if len(curve.keyframe_points)<2:continue
+   values=[]
+   for frame in range(start,n+1):
+    u=min(1,(frame-start)/(end-start))
+    values.append(curve.evaluate(start+(n-start)*u*(1+u-u*u)))
+   for k in reversed(range(len(curve.keyframe_points))):
+    point=curve.keyframe_points[k]
+    if point.co.x>=start:curve.keyframe_points.remove(point,fast=True)
+   curve.update()
+   for frame,value in enumerate(values,start):
+    curve.keyframe_points.insert(frame,value,options={'FAST'}).interpolation='LINEAR'
+   curve.update()
 S.frame_set(1)
 if p['saveBlend']:
  b.context.preferences.filepaths.save_version=0

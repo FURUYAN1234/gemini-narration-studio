@@ -6,9 +6,9 @@ Operation guide / 操作ガイド: Open the PDF to review the application workfl
 
 Read both Japanese A4 guides from the app header or the public installation page. / 日本語A4の操作・API設定ガイドは、アプリ上部と公開導入ページから別タブで開けます。
 
-# Narrated Video Maker / ナレーション動画メーカー v2.0.0
+# Narrated Video Maker / ナレーション動画メーカー v2.0.1
 
-[Release notes / 更新内容](docs/releases/v2.0.0.md) · [OpenAI production PDF / OpenAI制作マニュアル（PDF）](docs/narration-openai-guide.pdf)
+[Release notes / 更新内容](docs/releases/v2.0.1.md) · [OpenAI production PDF / OpenAI制作マニュアル（PDF）](docs/narration-openai-guide.pdf)
 
 ## OpenAI and Blender / OpenAIとBlenderで作る
 
@@ -53,7 +53,7 @@ Use **使い方マニュアル（PDF）** in the app header to read the bundled 
 
 [Read the article and play the embedded video / 記事内で動画を再生する（note）](https://note.com/happy_duck780/n/n97d49c1c98b1)
 
-[Watch the v2.0.0 full walkthrough / v2.0.0全機能紹介を見る](https://furuyan1234.github.io/gemini-narration-studio/#walkthrough-v200). The walkthrough covers Gemini, OpenAI, Blender setup, MCP, and includes a 28-second Ultimate Spectacle example. / Gemini、OpenAI、Blenderの導入、MCPと、28秒の超絶スペクタクル作例を収録しています。
+[Watch the v2.0.1 full walkthrough / v2.0.1全機能紹介を見る](https://furuyan1234.github.io/gemini-narration-studio/#walkthrough-v200). The walkthrough covers Gemini, OpenAI, Blender setup, MCP, and includes an Ultimate Spectacle example and closing credits in 4 minutes 32 seconds. / Gemini、OpenAI、Blenderの導入、MCPと、超絶スペクタクル作例からエンドクレジットまでを4分32秒で紹介します。
 
 [Watch the narrated v1.5.0 walkthrough and HyperFrames output sample on the installation page / 公開導入ページでv1.5.0の音声付き全体紹介とHyperFramesの書き出し作例を再生](https://furuyan1234.github.io/gemini-narration-studio/#walkthrough-v150)
 
@@ -266,6 +266,12 @@ An empty setup disables workflow pause as well. Once the production has content,
 - [GitHub](https://github.com/FURUYAN1234/clip-drop) · [note](https://note.com/happy_duck780/n/n8a38199a75db)
 
 ## 更新履歴 / Changelog
+
+### v2.0.1 (2026-12-12)
+
+- The Windows installer shows received bytes, speed and, when the size is known, a percentage and estimated time remaining. Extraction and startup checks report their own progress. / WindowsでBlenderを導入するとき、受信量と速度を表示します。総容量が分かれば進捗率と残り時間の目安も表示します。展開と起動確認は別々に表示し、時間がかかる場合は経過時間も分かります。
+- On a final Blender background, camera and object movement ease to a stop and the picture fades after the narration. The score fades without a transition effect into silence. / 最終カットがBlender背景の場合、カメラと物体が減速し、ナレーションの後に画面が暗くなります。動画の末尾では次の場面への効果音を抑え、BGMを徐々に下げます。
+- The revised 4-minute 32-second walkthrough uses a separate Japanese subtitle track and includes a narrated closing sequence and credits. / 全機能紹介を4分32秒の修正版に差し替えました。日本語字幕は映像から分離し、締めのナレーションと制作クレジットを加えています。
 
 ### v2.0.0 (2026-12-12)
 

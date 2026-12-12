@@ -17,6 +17,7 @@ export async function buildPublic(root){
  await cp(new URL('../runtime/ui/style.css',root),new URL('../dist/mcp-guide-style.css',root));
  await writeFile(new URL('../dist/narrated-video-production.zip',root),skillArchive);
  await cp(new URL('../docs/screenshots/',root),new URL('../dist/screenshots/',root),{recursive:true});
+ await cp(new URL('../public/narrated-video-maker-walkthrough-v2.0.1.ja.vtt',root),new URL('../dist/narrated-video-maker-walkthrough-v2.0.1.ja.vtt',root));
  await cp(new URL('../public/LICENSE.txt',root),new URL('../dist/LICENSE.txt',root));
  for(const name of ['narration-guide.pdf','narration-api-guide.pdf','narration-openai-guide.pdf']) await cp(new URL('../docs/'+name,root),new URL('../dist/'+name,root));
  return html;

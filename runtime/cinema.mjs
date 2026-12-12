@@ -81,7 +81,12 @@ export class Cinema {
    const id=randomUUID(),controller=new AbortController(),signal=controller.signal;
    this.controller=controller;this.mcp=viaMcp;
    this.state={running:true,id,phase:'準備中',ready:false,percent:0,op};
-   const report=(phase,percent)=>{this.state.phase=phase;if(percent!==undefined)this.state.percent=Math.round(percent)};
+   const report=(phase,percent,download)=>{
+    if(op==='setup'&&this.state.phase!==phase)this.state.phaseStarted=Date.now();
+    this.state.phase=phase;
+    if(percent!==undefined)this.state.percent=percent===null?null:Math.round(percent);
+    if(download)this.state.download=download;else delete this.state.download;
+   };
    this.done=(async()=>{
     if(op==='setup')this.blender=await setupBlender(signal,report);
     else if(op==='plan'){
@@ -96,7 +101,9 @@ export class Cinema {
     report(preview?'仮ナレーション試写が完成しました':video?'確認用動画が完成しました':op==='plan'?'台本の読みを確認してください':'セットアップ完了',100);
    })().catch(e=>{
     this.state.error=signal.aborted?'CANCELED':/^[A-Z_]+(: HTTP \d+)?$/.test(e.message)?e.message:'CINEMA_FAILED';
-    this.state.phase=signal.aborted?'中断しました。作成済みのカットは再利用できます':'処理を完了できませんでした';
+    delete this.state.download;
+    if(op==='setup')this.state.phase=signal.aborted?'Blender の導入を中止しました。再度導入できます。':'Blender を導入できませんでした。';
+    else this.state.phase=signal.aborted?'中断しました。作成済みのカットは再利用できます':'処理を完了できませんでした';
    }).finally(()=>{this.state.running=false;this.controller=null;this.mcp=false});
    return this.info();
   }finally{this.locked=false}
@@ -125,7 +132,10 @@ export class Cinema {
     await atomicWrite(wav,bytes);
    }
    const seconds=wavInfo(bytes).durationSeconds;
-   const frames=Math.ceil((seconds+(i===0?.56:i===plan.cuts.length-1?.78:.36))*30);
+   const last=i===plan.cuts.length-1;
+   const outro=last&&config.tier>0&&!cut.asset;
+   const tail=outro?1.75:i===0?.56:last?.78:.36;
+   const frames=Math.ceil((seconds+tail)*30);
    const sec=frames/30;durations.push(frames);cues.push(elapsed);elapsed+=sec;
    if(elapsed>600)fail('CINEMA_DURATION_LIMIT');
    const scene=suggest(cut,i);
@@ -133,6 +143,7 @@ export class Cinema {
    const settings={...config,scene,frames,width,height,seed:parseInt(digest([visualCut.caption,i]).slice(0,7),16)};
    // The image model is used only by the editor for new assets.
    delete settings.imageModel;
+   if(outro)settings.outro=true;
    if(settings.style==='auto')settings.style=['ice','nova','jade','ember','ice','noir'][i%6];
    if(settings.camera==='auto')settings.camera=['sweep','orbit','dive'][i%3];
    const dir=path.join(cache,digest(['2.0.0-9',visualCut,settings,key,digest(bytes.toString('base64')),plan.title,i]));
@@ -154,8 +165,9 @@ export class Cinema {
     if(!cut.asset&&scene==='source')fail('ASSET_NOT_FOUND');
     update('字幕と音声を合成',.84);
     await writeFile(path.join(dir,'type.ass'),graphics(cut,plan.title,sec,{...config,preview,speechSeconds:seconds,narrationWav:bytes},i));
-    const fade=Math.max(.01,sec-.13);
-    const vf='fps=30,scale='+width+':'+height+':force_original_aspect_ratio=decrease,pad='+width+':'+height+':(ow-iw)/2:(oh-ih)/2,setsar=1,'+(i?'drawbox=x=0:y=ih*0.766:w=iw:h=ih*0.234:color=0x030615@0.42:t=fill,':'')+'ass=type.ass,fade=in:d=0.09,fade=out:st='+fade+':d=0.13,format=yuv420p';
+    const fadeDuration=outro?1.12:.13;
+    const fade=Math.max(.01,sec-fadeDuration-(outro?.15:0));
+    const vf='fps=30,scale='+width+':'+height+':force_original_aspect_ratio=decrease,pad='+width+':'+height+':(ow-iw)/2:(oh-ih)/2,setsar=1,'+(i?'drawbox=x=0:y=ih*0.766:w=iw:h=ih*0.234:color=0x030615@0.42:t=fill,':'')+'ass=type.ass,fade=in:d=0.09,fade=out:st='+fade+':d='+fadeDuration+',format=yuv420p';
     await ff(dir,[...visual,'-i',wav,'-map','0:v:0','-map','1:a:0','-vf',vf,'-af','aresample=48000,adelay=90:all=1,apad','-t',sec.toFixed(6),'-c:v','libx264','-crf','16','-preset','veryfast','-c:a','aac','-ar','48000','-ac','2','-b:a','192k','pending.mp4']);
     await rename(path.join(dir,'pending.mp4'),file);
    }
@@ -166,7 +178,7 @@ export class Cinema {
   }
   report('BGM と効果音をミックスしています',91);
   await writeFile(path.join(out,'cuts.txt'),shots.join('\n')+'\n');
-  await writeFile(path.join(out,'music.wav'),score(elapsed+.05,options,cues));
+  await writeFile(path.join(out,'music.wav'),score(elapsed+.05,{...options,fadeSeconds:1.3},cues));
   await ff(out,['-f','concat','-safe','1','-i','cuts.txt','-i','music.wav','-filter_complex',
    '[0:a]aresample=async=1:first_pts=0,volume=1.12[voice];[1:a]volume=0.46[bed];[voice][bed]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.92:latency=1[mix]',
    '-map','0:v','-map','[mix]','-t',elapsed.toFixed(6),'-c:v','copy','-c:a','aac','-b:a','192k','-movflags','+faststart','movie.mp4']);
