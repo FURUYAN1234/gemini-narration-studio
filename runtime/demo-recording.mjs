@@ -8,6 +8,7 @@ import {promisify} from 'node:util';
 import {setTimeout as delay} from 'node:timers/promises';
 import {fileURLToPath} from 'node:url';
 import {safeText} from './production.mjs';
+import {existingVideoBrowser} from './video.mjs';
 
 const exec=promisify(execFile);
 const manifests=fileURLToPath(new URL('../scripts/recording-runtime/',import.meta.url));
@@ -121,7 +122,9 @@ export async function captureRecording({input,chromium,rendererRoot,outputDir,si
     signal.throwIfAborted();
     const env={};
     for(const key of ['SystemRoot','WINDIR','PATH','TEMP','TMP','COMSPEC'])if(process.env[key])env[key]=process.env[key];
-    browser=await chromium.launch({executablePath:chromium.executablePath(),chromiumSandbox:true,headless:true,timeout:15_000,env,args:['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1','--force-webrtc-ip-handling-policy=disable_non_proxied_udp']});
+    const executablePath=await existingVideoBrowser(rendererRoot).catch(()=>chromium.executablePath());
+    signal.throwIfAborted();
+    browser=await chromium.launch({executablePath,chromiumSandbox:true,headless:true,timeout:15_000,env,args:['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1','--force-webrtc-ip-handling-policy=disable_non_proxied_udp']});
     signal.throwIfAborted();
     const size={width:1280,height:720};
     context=await browser.newContext({viewport:size,acceptDownloads:false,serviceWorkers:'block'});

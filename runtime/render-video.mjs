@@ -1,5 +1,5 @@
 import {resolveExplanation} from './explain-scenes.mjs';
-import {readFile,writeFile,mkdir,copyFile,stat,readdir} from 'node:fs/promises';
+import {readFile,writeFile,mkdir,copyFile,stat} from 'node:fs/promises';
 import {createRequire} from 'node:module';
 import {promisify} from 'node:util';
 import {execFile} from 'node:child_process';
@@ -8,7 +8,7 @@ import path from 'node:path';
 import {prepareReviewedAudio,preparePreviewAudio} from './client.mjs';
 import {themeTokens} from './themes.mjs';
 import {ProductionInputs,safeText,isCutVideo} from './production.mjs';
-import {fullDecodeVideo,extractVideoAudio,renderErrorCode} from './video.mjs';
+import {existingVideoBrowser,fullDecodeVideo,extractVideoAudio,renderErrorCode} from './video.mjs';
 import {presentationDesign,presentationMotion} from './designs.mjs';
 import {videoCredits} from './video-credits.mjs';
 import {promoPresentation} from './promo.mjs';
@@ -21,16 +21,11 @@ const report=event=>console.log(JSON.stringify(event));
 const controller=new AbortController();let cancelRender;
 process.on('message',message=>{if(message?.type==='cancel'){controller.abort();cancelRender?.();}});
 const checkCanceled=()=>controller.signal.throwIfAborted();
-async function existingBrowser(root){
-  const base=path.join(root,'node_modules','.remotion','chrome-headless-shell');
-  async function walk(dir){for(const entry of await readdir(dir,{withFileTypes:true})){const file=path.join(dir,entry.name);if(entry.isDirectory()){const found=await walk(file);if(found)return found;}else if(['chrome-headless-shell.exe','chrome-headless-shell'].includes(entry.name))return file;}return null;}
-  try{const file=await walk(base);if(file)return file;}catch{}throw new Error('VIDEO_BROWSER_REQUIRED');
-}
 try{
   const sourceDir=option('--source'),rendererRoot=option('--renderer-root'),output=option('--output');if(!sourceDir||!rendererRoot||!output)throw new Error('VIDEO_RENDER_ARGUMENTS_REQUIRED');
   const require=createRequire(path.join(rendererRoot,'package.json')),{bundle}=require('@remotion/bundler'),{selectComposition,renderMedia,makeCancelSignal}=require('@remotion/renderer');
   const cancellation=makeCancelSignal();cancelRender=cancellation.cancel;checkCanceled();
-  const browserExecutable=await existingBrowser(rendererRoot),work=path.join(sourceDir,'video','project'),publicDir=path.join(work,'public');
+  const browserExecutable=await existingVideoBrowser(rendererRoot),work=path.join(sourceDir,'video','project'),publicDir=path.join(work,'public');
   report({stage:'preparing',progress:0});await mkdir(publicDir,{recursive:true});
   const promo=args.includes('--promo');
   const data=promo?await promoPresentation(sourceDir,publicDir):await (args.includes('--preview')?preparePreviewAudio({sourceDir,publicDir}):prepareReviewedAudio({sourceDir,publicDir}));

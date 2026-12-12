@@ -1,6 +1,6 @@
 import {spawn,execFile} from 'node:child_process';
 import {promisify} from 'node:util';
-import {readFile,writeFile,mkdir,copyFile,realpath,stat} from 'node:fs/promises';
+import {readFile,writeFile,mkdir,copyFile,realpath,stat,readdir} from 'node:fs/promises';
 import {constants} from 'node:fs';
 import {homedir} from 'node:os';
 import {createHash,randomUUID} from 'node:crypto';
@@ -10,6 +10,12 @@ import path from 'node:path';
 const here=path.dirname(fileURLToPath(import.meta.url));
 const stages=['preparing','bundling','rendering','verifying','saving','complete'];
 const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
+export async function existingVideoBrowser(root){
+  const base=path.join(root,'node_modules','.remotion','chrome-headless-shell');
+  async function walk(dir){for(const entry of await readdir(dir,{withFileTypes:true})){const file=path.join(dir,entry.name);if(entry.isDirectory()){const found=await walk(file);if(found)return found;}else if(['chrome-headless-shell.exe','chrome-headless-shell'].includes(entry.name))return file;}return null;}
+  try{const file=await walk(base);if(file)return file;}catch{}throw new Error('VIDEO_BROWSER_REQUIRED');
+}
+
 export function renderErrorCode(error){
   const message=String(error.message||'');
   if(message.startsWith('HYPERFRAMES_RENDER_FAILED\n'))return 'HYPERFRAMES_RENDER_FAILED';
