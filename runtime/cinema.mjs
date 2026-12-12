@@ -129,14 +129,15 @@ export class Cinema {
    const sec=frames/30;durations.push(frames);cues.push(elapsed);elapsed+=sec;
    if(elapsed>600)fail('CINEMA_DURATION_LIMIT');
    const scene=suggest(cut,i);
-   const settings={...config,scene,frames,width,height,seed:parseInt(digest([cut.caption,i]).slice(0,7),16)};
+   const visualCut={...cut,caption:cut.caption.replace(/[\r\n]+/g,'')};
+   const settings={...config,scene,frames,width,height,seed:parseInt(digest([visualCut.caption,i]).slice(0,7),16)};
    // The image model is used only by the editor for new assets.
    delete settings.imageModel;
    if(settings.style==='auto')settings.style=['ice','nova','jade','ember','ice','noir'][i%6];
    if(settings.camera==='auto')settings.camera=['sweep','orbit','dive'][i%3];
-   const dir=path.join(cache,digest(['2.0.0-9',cut,settings,key,digest(bytes.toString('base64')),plan.title,i]));
+   const dir=path.join(cache,digest(['2.0.0-9',visualCut,settings,key,digest(bytes.toString('base64')),plan.title,i]));
    await mkdir(dir,{recursive:true});
-   const file=path.join(dir,'cut-type2.mp4');
+   const file=path.join(dir,'cut-type3-'+digest(cut.caption).slice(0,12)+'.mp4');
    if(!(await exists(file))){
     let visual;
     if(cut.asset){
@@ -152,7 +153,7 @@ export class Cinema {
     }
     if(!cut.asset&&scene==='source')fail('ASSET_NOT_FOUND');
     update('字幕と音声を合成',.84);
-    await writeFile(path.join(dir,'type.ass'),graphics(cut,plan.title,sec,{...config,preview},i));
+    await writeFile(path.join(dir,'type.ass'),graphics(cut,plan.title,sec,{...config,preview,speechSeconds:seconds,narrationWav:bytes},i));
     const fade=Math.max(.01,sec-.13);
     const vf='fps=30,scale='+width+':'+height+':force_original_aspect_ratio=decrease,pad='+width+':'+height+':(ow-iw)/2:(oh-ih)/2,setsar=1,'+(i?'drawbox=x=0:y=ih*0.766:w=iw:h=ih*0.234:color=0x030615@0.42:t=fill,':'')+'ass=type.ass,fade=in:d=0.09,fade=out:st='+fade+':d=0.13,format=yuv420p';
     await ff(dir,[...visual,'-i',wav,'-map','0:v:0','-map','1:a:0','-vf',vf,'-af','aresample=48000,adelay=90:all=1,apad','-t',sec.toFixed(6),'-c:v','libx264','-crf','16','-preset','veryfast','-c:a','aac','-ar','48000','-ac','2','-b:a','192k','pending.mp4']);

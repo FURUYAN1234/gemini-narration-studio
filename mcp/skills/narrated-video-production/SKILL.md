@@ -20,7 +20,7 @@ description: ナレーション動画メーカーで、GeminiまたはOpenAI（G
 
 1. `studio_project` で supplier、keyConfigured、projectId、revision、productionRevision、cinema.revision を確認する。ツール一覧に `studio_cinema` がなければ旧版への接続を疑う。以降は前の3つの制作識別値と、version に cinema.revision を渡す。保存・生成後は最新値を取得し直す。
 2. `studio_cinema` の op は catalog（対応モデル）、detect（Blender）、save（編集保存）、plan（AI絵コンテ）、rehearse（Windowsの仮音声試写）、render（OpenAI音声付き動画）、remix（同じ音声を保存済みのまま再演出）、status、cancel。plan、render、rehearse は依頼範囲と送信・費用を照合して consent を true にする。rehearse は無課金の動作確認専用で本番音声の検証には数えない。
-3. 例として plan に `{"title":"星の誕生","brief":"約20秒、一般向け","options":{"mode":"ultimate","model":"gpt-6.3-astra","bgm":true},"cuts":[]}` を渡し op=plan。手動時は直接 cuts を指定する。カットは caption（字幕）、speech（読み）、headline、scene、mode、asset、note。scene は auto/orbit/wave/prism/city/vortex/burst/grid/code/process/source。asset は studio_project の登録済み素材IDを使う。先頭captionはtitleと同一、本文を最低1カット用意する。台詞ごとに「画面で何が分かるか」を決め、音の比較はwave、コードと3Dの組み立てはcode、試行と進捗はprocessを使える。題材固有の画面や素材には登録素材を割り当てる。代表画像で構図、背景、動きが同じカットの連続を見直す。
+3. 例として plan に `{"title":"星の誕生","brief":"約20秒、一般向け","options":{"mode":"ultimate","model":"gpt-6.3-astra","bgm":true},"cuts":[]}` を渡し op=plan。手動時は直接 cuts を指定する。カットは caption（字幕）、speech（読み）、headline、scene、mode、asset、note。scene は auto/orbit/wave/prism/city/vortex/burst/grid/code/process/source。asset は studio_project の登録済み素材IDを使う。先頭captionはtitleと同一、本文を最低1カット用意する。本文captionの改行は意味のまとまりごとの切替に使える。視聴で字幕の文節、読みやすさ、発話とのずれを確認する。台詞ごとに「画面で何が分かるか」を決め、音の比較はwave、コードと3Dの組み立てはcode、試行と進捗はprocessを使える。題材固有の画面や素材には登録素材を割り当てる。代表画像で構図、背景、動きが同じカットの連続を見直す。
 4. status の running が false になるまで同じIDを照合。戻った台本・読み・背景・設定を点検してから、完全な plan を op=render で送る。失敗時に有料操作を重ねない。エラー、result.preview、音声モデルと声、検査結果、実際のMP4とBGMを確認する。再生先は制作画面と同じオリジンの `/api/cinema-video?id=<result.id>`。仮音声と本番、前回の動画と現在の編集、機械検査と実視聴を区別する。
 
 ## 紹介動画

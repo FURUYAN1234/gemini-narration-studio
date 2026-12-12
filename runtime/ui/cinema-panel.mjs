@@ -64,7 +64,7 @@ export function initCinema({api,get,render,message,dirty}){
   if(f('list').children.length>=48)return;
   const card=document.createElement('section');card.className='film-shot';
   card.innerHTML='<div class="film-actions"><strong></strong><button class="quiet" data-op="up">上へ</button><button class="quiet" data-op="down">下へ</button><button class="quiet" data-op="delete">削除</button></div><div class="film-grid">'+
-  '<label>表示する字幕<textarea data-k="caption" maxlength="180" rows="2"></textarea></label><label>読み上げる文<textarea data-k="speech" maxlength="300" rows="2"></textarea></label>'+
+  '<label>表示する字幕（改行で区切る）<textarea data-k="caption" maxlength="180" rows="2"></textarea></label><label>読み上げる文<textarea data-k="speech" maxlength="300" rows="2"></textarea></label>'+
   '<label>見出し<input data-k="headline" maxlength="60"></label><label>個別モード<select data-k="mode">'+options({inherit:'全体に合わせる',...modes})+'</select></label>'+
   '<label>背景<select data-k="scene">'+options(scenes)+'</select></label><label>登録素材<select data-k="asset"></select></label><label class="wide">背景のヒント（自動選択時）<input data-k="note" maxlength="180"></label></div>';
   for(const n of card.querySelectorAll('[data-k]')){const k=n.dataset.k;if(k==='asset')assets(n,c.asset||'');else if(c[k]!=null)n.value=c[k]}

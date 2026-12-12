@@ -5,6 +5,82 @@ function clock(t){
 }
 const clean=t=>t.replace(/[{}\\\r\n]/g,' ').trim();
 const lines=(s,size)=>Array.from(s).reduce((a,x)=>{if([...a.at(-1)].length>=size&&!/[、。！？）」』]/.test(x))a.push('');a[a.length-1]+=x;return a},['']);
+// Explicit lines are timed as separate caption cards. Otherwise split on sentence punctuation,
+// then wrap at word boundaries. Keep Japanese particles and auxiliary verbs with their phrase.
+const opener=/^[「『（(【［]$/u;
+const closer=/^[、。！？!?、）」』】］]$/u;
+const ties=/^(は|が|を|に|へ|と|で|も|の|や|から|まで|より|だけ|ほど|など|です|ます|でした|ません|できる|できません|する|し|した|したら|て|たり|ない|よう|こと)$/u;
+const words=new Intl.Segmenter('ja',{granularity:'word'});
+const chunks=text=>{
+ const groups=[];
+ for(const {segment, isWordLike} of words.segment(text)){
+  const tail=groups.at(-1);
+  if(tail&&(closer.test(segment)||ties.test(segment)||opener.test(tail)||!isWordLike&&segment.trim()===''))groups[groups.length-1]+=segment;
+  else groups.push(segment);
+ }
+ return groups;
+};
+const width=s=>Array.from(s).reduce((n,c)=>n+(/[ -~]/.test(c)?.58:1),0);
+export function captionCards(text,limit=28){
+ const explicit=text.trim().split(/\r?\n+/).map(clean).filter(Boolean);
+ if(!explicit.length)return [];
+ const sentences=explicit.length>1?explicit:explicit[0].match(/[^。！？!?]+[。！？!?]*|[。！？!?]+/gu)||explicit;
+ const pages=[];
+ for(const sentence of sentences){
+  let row='';
+  const rows=[];
+  for(const group of chunks(sentence)){
+   if(row&&width(row+group)>limit&&!closer.test(group)){rows.push(row.trim());row=''}
+   row+=group;
+  }
+  if(row.trim())rows.push(row.trim());
+  for(let i=0;i<rows.length;i+=2)pages.push(rows.slice(i,i+2));
+ }
+ return pages;
+}
+// Narration in this path is normalized mono 16-bit PCM. Use quiet gaps close to
+// the predicted boundary so an unrelated breath cannot pull a caption far off time.
+function pauses(wav){
+ if(!Buffer.isBuffer(wav)||wav.length<44||wav.toString('ascii',8,12)!=='WAVE')return [];
+ let rate,data;
+ for(let p=12;p+8<=wav.length;){
+  const length=wav.readUInt32LE(p+4),tag=wav.toString('ascii',p,p+4),from=p+8;
+  if(from+length>wav.length)break;
+  if(tag==='fmt '&&length>=16&&wav.readUInt16LE(from)===1&&wav.readUInt16LE(from+2)===1&&wav.readUInt16LE(from+14)===16)rate=wav.readUInt32LE(from+4);
+  if(tag==='data')data=wav.subarray(from,from+length);
+  p=from+length+(length%2);
+ }
+ const step=Math.round((rate||0)*.02);
+ if(!data||step<80)return [];
+ const length=Math.floor(data.length/2),points=[];
+ let quietStart=null;
+ for(let i=0;i+step<=length;i+=step){
+  let square=0;
+  for(let j=i;j<i+step;j+=3){const s=data.readInt16LE(j*2)/32768;square+=s*s}
+  const quiet=square/Math.ceil(step/3)<.012**2;
+  if(quiet&&quietStart===null)quietStart=i;
+  if(!quiet&&quietStart!==null){
+   const seconds=(i-quietStart)/rate;
+   if(quietStart>rate*.22&&seconds>=.08&&i<length-rate*.18)points.push((quietStart+Math.min((i-quietStart)*.7,rate*.18))/rate);
+   quietStart=null;
+  }
+ }
+ return points;
+}
+export function captionTimes(weights,span,wav){
+ const sum=weights.reduce((a,b)=>a+b,0),quiet=pauses(wav),out=[0];
+ const gap=Math.min(.38,span/(2*Math.max(1,weights.length)));
+ let accumulated=0;
+ for(let i=0;i<weights.length-1;i++){
+  accumulated+=weights[i];
+  const proposed=span*accumulated/sum;
+  const min=out.at(-1)+gap,max=span-gap*(weights.length-i-1);
+  const closest=quiet.filter(t=>t>=min&&t<=max&&Math.abs(t-proposed)<.55)
+    .sort((a,b)=>Math.abs(a-proposed)-Math.abs(b-proposed))[0];
+  out.push(closest??Math.min(max,Math.max(min,proposed)));
+ }
+ return out.concat(span);
+}
 export function graphics(cut,title,sec,mode,no){
  const output=['[Script Info]','ScriptType: v4.00+','PlayResX: 1920','PlayResY: 1080','WrapStyle: 2','ScaledBorderAndShadow: yes','[V4+ Styles]',
   'Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding',
@@ -34,12 +110,13 @@ export function graphics(cut,title,sec,mode,no){
  }
  if(no===0)put(.09,sec,2,'\\pos(960,678)\\fs25\\fsp6\\bord0\\shad1\\fad(160,140)',mode.preview?'LOCAL VOICE   /   PREVIEW':'AI NARRATION   /   OPENAI');
  else{
-  const blocks=lines(clean(cut.caption),22),pages=[];
-  for(let i=0;i<blocks.length;i+=2)pages.push(blocks.slice(i,i+2).join('\\N'));
-  let pos=0,amount=pages.reduce((a,t)=>a+t.length,0);
-  for(const page of pages){
-   const duration=(sec-.23)*page.length/amount;
-   put(.075+pos,.075+pos+duration,3,'\\an2\\pos(960,994)\\fs55\\bord3.4\\blur0.3\\fad(50,75)',page);pos+=duration;
+  const pages=captionCards(cut.caption);
+  const weights=pages.map(rows=>Math.max(1,width(rows.join('').replace(/[、。！？!?（）「」\s]/gu,''))));
+  const available=Math.max(.12,Math.min(sec-.19,(mode.speechSeconds??sec-.25)+.10));
+  const boundaries=captionTimes(weights,available,mode.narrationWav);
+  for(const [i,page] of pages.entries()){
+   const size=Math.min(55,Math.floor(1670/Math.max(...page.map(width))));
+   put(.09+boundaries[i],.09+boundaries[i+1],3,'\\an2\\pos(960,994)\\fs'+size+'\\bord3.4\\blur0.3\\fad(50,75)',page.join('\\N'));
   }
   put(0,sec,1,'\\an7\\pos(93,69)\\fs28\\fsp2\\bord1\\fad(110,110)',String(no).padStart(2,'0')+'   /   '+clean(title).slice(0,35));
  }

@@ -7,6 +7,7 @@ import {NarrationSession,wavInfo} from '../core.mjs';
 import {OpenAIClient,ASTRA,SPEECH,wrapPCM} from '../openai.mjs';
 import {Cinema} from '../cinema.mjs';
 import {score} from '../score.mjs';
+import {captionCards,captionTimes} from '../cinema-type.mjs';
 import {readPlan,estimate,MODES,resolveCut} from '../cinema-options.mjs';
 const fixture=async(t)=>{
  const outputDir=await mkdtemp(path.join(os.tmpdir(),'cinema-'));
@@ -62,6 +63,19 @@ test('studio plan validation, stale edit, no key, setup consent and persistence'
  await assert.rejects(c.action({op:'remix',version:next.revision,plan:sample,consent:true}),/NO_OPENAI_TAKE/);
  assert.equal((await new Cinema(session,{}).open()).info().revision,next.revision);
  assert.equal(JSON.parse(await readFile(path.join(outputDir,'cinema','project.json'))).plan.title,'星');
+});
+test('caption cards keep explicit phrase boundaries and avoid particle-led line breaks',()=>{
+ assert.deepEqual(captionCards('ブレンダーを準備します。\n完了後に「再検出」を押します。'),[['ブレンダーを準備します。'],['完了後に「再検出」を押します。']]);
+ assert.deepEqual(captionCards('GPUを使います。次に音声を確認します。'),[['GPUを使います。'],['次に音声を確認します。']]);
+ const rows=captionCards('映像の切り替えと音声を一緒に読み解き、カットの順番を再検討します。',12).flat();
+ assert.ok(rows.length>1);assert.ok(rows.every(r=>!/^([はがをにへとでの、。])/.test(r)));
+});
+test('caption timing uses a nearby pause while keeping the insert readable',()=>{
+ const pcm=Buffer.alloc(96000);
+ for(let i=0;i<48000;i++)if(i<18000||i>24000)pcm.writeInt16LE(Math.round(7000*Math.sin(i/3)),i*2);
+ const times=captionTimes([1,1],2,wrapPCM(pcm));
+ assert.ok(times[1]>.85&&times[1]<1);
+ assert.deepEqual(captionTimes([1,1],2),[0,1,2]);
 });
 test('guide audio and synthesized score are valid, silence switch affects actual samples',()=>{
  assert.equal(wavInfo(wrapPCM(Buffer.alloc(48000))).durationSeconds,1);
