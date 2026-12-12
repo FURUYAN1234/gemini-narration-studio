@@ -21,7 +21,7 @@ const chunks=text=>{
  return groups;
 };
 const width=s=>Array.from(s).reduce((n,c)=>n+(/[ -~]/.test(c)?.58:1),0);
-export function captionCards(text,limit=28){
+export function captionCards(text,limit=37){
  const explicit=text.trim().split(/\r?\n+/).map(clean).filter(Boolean);
  if(!explicit.length)return [];
  const sentences=explicit.length>1?explicit:explicit[0].match(/[^。！？!?]+[。！？!?]*|[。！？!?]+/gu)||explicit;
@@ -108,8 +108,8 @@ export function graphics(cut,title,sec,mode,no){
   put(0,end,1,face+motion+'\\fs'+fs+'\\1a&HFF&\\blur15\\bord16\\3a&H40&\\fad(100,160)',text.join('\\N'));
   put(0,end,2,face+motion+'\\fs'+fs+(trailer?'\\bord2\\shad2\\fad(65,170)':'\\bord1\\shad0\\fad(100,160)'),text.join('\\N'));
  }
- if(no===0)put(.09,sec,2,'\\pos(960,678)\\fs25\\fsp6\\bord0\\shad1\\fad(160,140)',mode.preview?'LOCAL VOICE   /   PREVIEW':'AI NARRATION   /   OPENAI');
- else{
+ if(no===0&&!cut.asset)put(.09,sec,2,'\\pos(960,678)\\fs25\\fsp6\\bord0\\shad1\\fad(160,140)',mode.preview?'LOCAL VOICE   /   PREVIEW':'AI NARRATION   /   OPENAI');
+ if(no>0){
   const pages=captionCards(cut.caption);
   const weights=pages.map(rows=>Math.max(1,width(rows.join('').replace(/[、。！？!?（）「」\s]/gu,''))));
   const available=Math.max(.12,Math.min(sec-.19,(mode.speechSeconds??sec-.25)+.10));
@@ -118,7 +118,7 @@ export function graphics(cut,title,sec,mode,no){
    const size=Math.min(55,Math.floor(1670/Math.max(...page.map(width))));
    put(.09+boundaries[i],.09+boundaries[i+1],3,'\\an2\\pos(960,994)\\fs'+size+'\\bord3.4\\blur0.3\\fad(50,75)',page.join('\\N'));
   }
-  put(0,sec,1,'\\an7\\pos(93,69)\\fs28\\fsp2\\bord1\\fad(110,110)',String(no).padStart(2,'0')+'   /   '+clean(title).slice(0,35));
+  if(!cut.asset)put(0,sec,1,'\\an7\\pos(93,69)\\fs28\\fsp2\\bord1\\fad(110,110)',String(no).padStart(2,'0')+'   /   '+clean(title).slice(0,35));
  }
  return output.join('\n')+'\n';
 }

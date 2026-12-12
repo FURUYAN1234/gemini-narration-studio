@@ -7,7 +7,18 @@ import {NarrationSession,wavInfo} from '../core.mjs';
 import {OpenAIClient,ASTRA,SPEECH,wrapPCM} from '../openai.mjs';
 import {Cinema} from '../cinema.mjs';
 import {score} from '../score.mjs';
-import {captionCards,captionTimes} from '../cinema-type.mjs';
+import {captionCards,captionTimes,graphics} from '../cinema-type.mjs';
+test('illustrated cuts reserve their own title zones and keep a full-width subtitle clause on one line',()=>{
+ const text='比較、手順、数字強調、棒グラフから、内容に合う見せ方を使えます。';
+ assert.deepEqual(captionCards(text),[[text]]);
+ const title='ナレーション動画メーカー';
+ const cover=graphics({asset:'cover.png'},title,5,{},0);
+ assert.ok(cover.includes(title));
+ assert.doesNotMatch(cover,/AI NARRATION|LOCAL VOICE/);
+ assert.match(graphics({},title,5,{},0),/AI NARRATION/);
+ assert.doesNotMatch(graphics({asset:'guide.png',caption:text},title,5,{},1),/pos\(93,69\)/);
+});
+
 import {readPlan,estimate,MODES,resolveCut} from '../cinema-options.mjs';
 const fixture=async(t)=>{
  const outputDir=await mkdtemp(path.join(os.tmpdir(),'cinema-'));

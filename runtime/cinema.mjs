@@ -137,7 +137,7 @@ export class Cinema {
    if(settings.camera==='auto')settings.camera=['sweep','orbit','dive'][i%3];
    const dir=path.join(cache,digest(['2.0.0-9',visualCut,settings,key,digest(bytes.toString('base64')),plan.title,i]));
    await mkdir(dir,{recursive:true});
-   const file=path.join(dir,'cut-type3-'+digest(cut.caption).slice(0,12)+'.mp4');
+   const file=path.join(dir,'cut-type4-'+digest(cut.caption).slice(0,12)+'.mp4');
    if(!(await exists(file))){
     let visual;
     if(cut.asset){
