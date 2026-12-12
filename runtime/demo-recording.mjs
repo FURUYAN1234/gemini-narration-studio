@@ -29,11 +29,19 @@ export function recordingRuntime(cache=process.env.NARRATION_STUDIO_RECORDING_CA
       process.env.PLAYWRIGHT_BROWSERS_PATH=browserCache;
       return require(packageRoot).chromium;
     };
+    const readyBrowser=async()=>{
+      const browser=load();
+      const executable=browser.executablePath();
+      const relative=path.relative(browserCache,executable);
+      const [browserDirectory]=relative.split(path.sep);
+      if(path.isAbsolute(relative)||!browserDirectory||browserDirectory==='..')throw new Error('RECORDING_SETUP_FAILED');
+      await access(path.join(browserCache,browserDirectory,'INSTALLATION_COMPLETE'));
+      await access(executable);
+      return browser;
+    };
     try {
       if(await installedVersion()!==version)throw new Error('RECORDING_SETUP_FAILED');
-      const browser=load();
-      await access(browser.executablePath());
-      return browser;
+      return await readyBrowser();
     } catch {}
     const env={...process.env,PLAYWRIGHT_BROWSERS_PATH:browserCache};
     for(const key of ['PLAYWRIGHT_DOWNLOAD_HOST','PLAYWRIGHT_CHROMIUM_DOWNLOAD_HOST','PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD','NODE_TLS_REJECT_UNAUTHORIZED'])delete env[key];
@@ -44,10 +52,9 @@ export function recordingRuntime(cache=process.env.NARRATION_STUDIO_RECORDING_CA
       const cli=path.join(path.dirname(process.execPath),'node_modules','npm','bin','npm-cli.js');
       await exec(process.execPath,[cli,'ci','--ignore-scripts','--no-audit','--no-fund','--registry=https://registry.npmjs.org','--fetch-retries=0'],runOptions);
     }
-    await exec(process.execPath,[path.join(packageRoot,'cli.js'),'install','--no-shell','chromium'],runOptions);
-    const browser=load();
-    await access(browser.executablePath());
-    return browser;
+    // The full Chromium archive can take longer to extract on Windows than the npm package.
+    await exec(process.execPath,[path.join(packageRoot,'cli.js'),'install','--no-shell','chromium'],{...runOptions,timeout:720_000});
+    return readyBrowser();
   };
   const prepare=()=>{
     if(chrome)return Promise.resolve(true);

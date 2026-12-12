@@ -1,11 +1,41 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtemp,rm} from 'node:fs/promises';
+import {mkdir,mkdtemp,readFile,rm,writeFile} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import {ProductionInputs} from '../production.mjs';
-import {normalizeRecording} from '../demo-recording.mjs';
+import {normalizeRecording,recordingRuntime} from '../demo-recording.mjs';
 import {recordingCuts,recordingEditRequest,recordingMetadata} from '../recording-edits.mjs';
+
+
+test('recording runtime retries an incomplete Chromium extraction and waits for the completion marker',async t=>{
+  const cache=await mkdtemp(path.join(os.tmpdir(),'narration-recording-install-'));
+  const previousBrowserPath=process.env.PLAYWRIGHT_BROWSERS_PATH;
+  t.after(async()=>{
+    if(previousBrowserPath===undefined)delete process.env.PLAYWRIGHT_BROWSERS_PATH;
+    else process.env.PLAYWRIGHT_BROWSERS_PATH=previousBrowserPath;
+    await rm(cache,{recursive:true,force:true});
+  });
+  const manifest=JSON.parse(await readFile(new URL('../../scripts/recording-runtime/package.json',import.meta.url),'utf8'));
+  const version=manifest.dependencies['playwright-core'];
+  const root=path.join(cache,version);
+  const browser=path.join(root,'browsers','chromium-fixture');
+  const packageDir=path.join(root,'node_modules','playwright-core');
+  const executable=path.join(browser,'chrome-win64','chrome.exe');
+  const marker=path.join(browser,'INSTALLATION_COMPLETE');
+  await mkdir(path.dirname(executable),{recursive:true});
+  await mkdir(packageDir,{recursive:true});
+  await writeFile(path.join(packageDir,'package.json'),JSON.stringify({name:'playwright-core',version,main:'index.cjs'}));
+  await writeFile(path.join(packageDir,'index.cjs'),'exports.chromium={executablePath:()=>'+JSON.stringify(executable)+'};');
+  await writeFile(executable,'partially extracted');
+  await writeFile(path.join(packageDir,'cli.js'),'process.exit(0);');
+  const recorder=recordingRuntime(cache);
+  assert.equal(await recorder.prepare(),false);
+  assert.equal(recorder.status(),'unavailable');
+  await writeFile(path.join(packageDir,'cli.js'),'require("node:fs").writeFileSync('+JSON.stringify(marker)+',"");');
+  assert.equal(await recorder.prepare(),true);
+  assert.equal(recorder.status(),'ready');
+});
 
 const metadata={duration:6,events:[
   {action:'fill',target:'Project name',startMs:800,endMs:880,text:'Sample field content'},
