@@ -61,7 +61,7 @@ export async function setupBlender(signal,progress){
   async function* verify(stream){for await(const chunk of stream){size+=chunk.length;if(size>800000000)throw new Error('BLENDER_DOWNLOAD_FAILED');hash.update(chunk);yield chunk}}
   await pipeline(res.body,verify,createWriteStream(path.join(dir,'package.zip'),{flags:'wx'}),{signal});
   if(hash.digest('hex')!==expected)throw new Error('BLENDER_HASH_MISMATCH');
-  progress('署名済み配布版を展開して動作を確認しています');
+  progress('ハッシュを照合した配布版を展開して動作を確認しています');
   await run(path.join(process.env.SystemRoot,'System32','tar.exe'),['-xf','package.zip'],{cwd:dir,signal});
   const exe=path.join(dir,zip,'blender.exe');
   if((await probe(exe,signal))?.version!==release)throw new Error('BLENDER_VERSION_MISMATCH');
