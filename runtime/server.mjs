@@ -25,7 +25,7 @@ import {makeSkillArchive} from '../mcp/skill-archive.mjs';
 const here=path.dirname(fileURLToPath(import.meta.url));
 const json=(res,status,data)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(data));};
 async function body(req,limit=2_000_000){let bytes=0,parts=[];for await(const chunk of req){bytes+=chunk.length;if(bytes>limit)throw new Error('BODY_TOO_LARGE');parts.push(chunk);}return JSON.parse(Buffer.concat(parts).toString('utf8'));}
-export async function startServer({session,port=6181,startupMode='resume',sampleDir=path.join(session.outputDir,'..','voice-samples'),bundledSampleDir=path.join(here,'vendor','voice-samples'),videoRendererRoot,downloadsDir,videoRunner,launcherStatus,musicFactory,recording,hyperframes}) {
+export async function startServer({session,port=6181,startupMode='resume',fixedProjectId,sampleDir=path.join(session.outputDir,'..','voice-samples'),bundledSampleDir=path.join(here,'vendor','voice-samples'),videoRendererRoot,downloadsDir,videoRunner,launcherStatus,musicFactory,recording,hyperframes}) {
   if(!['new','resume'].includes(startupMode))throw new Error('INVALID_STARTUP_MODE');
   const root=session.outputDir,projectsDir=path.join(root,'projects'),pointer=path.join(root,'active-project.json');
   await mkdir(projectsDir,{recursive:true});if(path.dirname(await realpath(projectsDir))!==await realpath(root))throw new Error('INVALID_PROJECT');const projectPattern=/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
@@ -43,6 +43,7 @@ export async function startServer({session,port=6181,startupMode='resume',sample
     }
   };
   let projectId='original';try{const saved=JSON.parse(await readFile(pointer,'utf8'));await projectPath(saved.id);projectId=saved.id;}catch(error){if(error.code!=='ENOENT')throw new Error('SAVED_PROJECT_INVALID');}
+  if(fixedProjectId!==undefined&&(startupMode!=='resume'||!projectPattern.test(fixedProjectId)||projectId!==fixedProjectId))throw new Error('PROJECT_SCOPE_MISMATCH');
   if(startupMode==='new'){
     const id=randomUUID(),destination=path.join(projectsDir,id);await mkdir(destination);
     session=await session.openRelated(destination);projectId=id;await atomicWrite(pointer,JSON.stringify({id}));
@@ -390,6 +391,7 @@ export async function startServer({session,port=6181,startupMode='resume',sample
         inputBusy=true;try{return json(res,200,await session.inspectAudio(input));}finally{inputBusy=false;}
       }
       if(route==='/api/new-project'||route==='/api/revision-project'){
+        if(fixedProjectId!==undefined)return json(res,403,{error:'PROJECT_SCOPE_FIXED'});
         if(session.busy||video.status(session.revision()).running)throw new Error('BUSY');
         if(input.sessionId!==session.status().sessionId)throw new Error('SESSION_MISMATCH');if(input.revision!==session.revision())throw new Error('STALE_REVISION');
         if(route==='/api/new-project'&&input.discardPrevious!==true)throw new Error('PROJECT_CLEAR_CONFIRMATION_REQUIRED');

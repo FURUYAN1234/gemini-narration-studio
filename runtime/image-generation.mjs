@@ -1,3 +1,4 @@
+import {isBase64} from './base64.mjs';
 import {safeText,validateAsset} from './production.mjs';
 export const IMAGE_MODEL = 'gemini-nano-banana-3';
 
@@ -20,7 +21,7 @@ export async function requestArtwork({ request, input, signal, invalidImageCode 
   const [{ data, mime_type: mimeType }] = outputs;
   const extension = ({ 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' })[mimeType];
   if (!extension || typeof data !== 'string' || !data || data.length > 28_000_000
-      || !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(data)) {
+      || !isBase64(data)) {
     throw new Error(invalidImageCode);
   }
   const bytes = Buffer.from(data, 'base64');

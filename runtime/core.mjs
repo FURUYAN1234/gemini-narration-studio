@@ -1,3 +1,4 @@
+import {isBase64} from './base64.mjs';
 import {studioScore} from './score.mjs';
 import {OpenAIClient,ASTRA,SPEECH,NARRATORS} from './openai.mjs';
 import {explanationDiagnostics} from './explain-scenes.mjs';
@@ -89,7 +90,7 @@ export function decodeAudio(response) {
   if(response.status&&response.status!=='completed')fail('INCOMPLETE_AUDIO_RESPONSE');
   const contents=[...(response.outputs||[]),...(response.steps||[]).filter(s=>s.type==='model_output').flatMap(s=>s.content||[]),...(response.output_audio?[response.output_audio]:[])];
   const audio=contents.filter(x=>x.type==='audio'||x===response.output_audio);
-  if(audio.length!==1||audio[0].mime_type!=='audio/wav'||typeof audio[0].data!=='string'||!/^([A-Za-z0-9+/]{4})*([A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(audio[0].data))fail('INVALID_AUDIO_RESPONSE');
+  if(audio.length!==1||audio[0].mime_type!=='audio/wav'||typeof audio[0].data!=='string'||!isBase64(audio[0].data))fail('INVALID_AUDIO_RESPONSE');
   const bytes=Buffer.from(audio[0].data,'base64');return {bytes,...wavInfo(bytes)};
 }
 export function buildRequest(speech, config) {

@@ -6,9 +6,9 @@ Operation guide / 操作ガイド: Open the PDF to review the application workfl
 
 Read both Japanese A4 guides from the app header or the public installation page. / 日本語A4の操作・API設定ガイドは、アプリ上部と公開導入ページから別タブで開けます。
 
-# Narrated Video Maker / ナレーション動画メーカー v2.0.1
+# Narrated Video Maker / ナレーション動画メーカー v2.0.2
 
-[Release notes / 更新内容](docs/releases/v2.0.1.md) · [OpenAI production PDF / OpenAI制作マニュアル（PDF）](docs/narration-openai-guide.pdf)
+[Release notes / 更新内容](docs/releases/v2.0.2.md) · [OpenAI production PDF / OpenAI制作マニュアル（PDF）](docs/narration-openai-guide.pdf)
 
 ## OpenAI and Blender / OpenAIとBlenderで作る
 
@@ -268,6 +268,14 @@ An empty setup disables workflow pause as well. Once the production has content,
 - [GitHub](https://github.com/FURUYAN1234/clip-drop) · [note](https://note.com/happy_duck780/n/n8a38199a75db)
 
 ## 更新履歴 / Changelog
+
+### v2.0.2 (2026-12-15)
+
+Large music, narration and generated image responses could exceed the JavaScript call stack during Base64 validation. The updated reader scans the payload and checks padding separately. It continues to reject malformed data and applies the existing media format checks.
+
+長い動画のBGMなど、容量の大きな応答を読み込む際に、データ形式の検査で処理が止まる不具合を修正しました。ナレーション音声と生成画像にも同じ対策を適用しました。不正な文字、長さ、末尾のパディング、各メディアの形式は引き続き検査します。
+
+[Previous release notes / 前版の更新内容](docs/releases/v2.0.1.md)
 
 ### v2.0.1 (2026-12-12)
 

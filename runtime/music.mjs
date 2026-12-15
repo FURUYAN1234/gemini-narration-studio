@@ -1,3 +1,4 @@
+import {isBase64} from './base64.mjs';
 // Shared timing also drives the renderer. No browser storage, keys or network here.
 export const MUSIC_MODEL='lyria-3.5';
 export function musicSignature(current){return JSON.stringify({title:current.title,rows:current.rows.map(r=>({id:r.id,caption:r.caption,speech:r.speech,audio:r.audio?.contentHash||r.audio?.file,duration:r.audio?.durationSeconds}))});}
@@ -17,7 +18,7 @@ export function buildScoreRequest(title,{durationInFrames,fps,rows},direction=''
 export function parseMusic(response){
  const candidate=response.candidates?.[0];if(candidate?.finishReason!=='STOP')throw new Error('PROVIDER_INCOMPLETE_MUSIC');
  const parts=candidate.content?.parts?.filter(p=>!p.thought&&p.inlineData)||[];if(parts.length!==1)throw new Error('PROVIDER_MUSIC_REQUIRED');
- const {mimeType,data}=parts[0].inlineData;if(!['audio/mpeg','audio/mp3'].includes(mimeType)||typeof data!=='string'||data.length>28_000_000||!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(data))throw new Error('INVALID_MUSIC');
+ const {mimeType,data}=parts[0].inlineData;if(!['audio/mpeg','audio/mp3'].includes(mimeType)||typeof data!=='string'||data.length>28_000_000||!isBase64(data))throw new Error('INVALID_MUSIC');
  const bytes=Buffer.from(data,'base64');if(bytes.length<10||!(bytes.toString('ascii',0,3)==='ID3'||(bytes[0]===255&&(bytes[1]&224)===224)))throw new Error('INVALID_MUSIC');return {bytes,extension:'mp3'};
 }
 export function normalizeMusic(input){
