@@ -109,7 +109,7 @@ test('connection diagnosis makes only a model-read request and returns no creden
 });
 
 test('diagnostic preserves technical reason while removing exact key, request content and encoded media',()=>{
- const key='test-only-key',content='private reference sentence',raw='Invalid argument generation_config. '+key+' '+content+' '+'a'.repeat(120)+' https://example.com/?key='+key;
+ const key='test-only-key',content='private reference sentence',raw='Invalid argument generation_config. '+key+' '+content+' '+'a'.repeat(120)+' https://example.com/?key=test-only-key';
  const result=redactProviderDiagnostic({error:{message:raw}},key,{contents:[{parts:[{text:content}]}]});assert.match(result,/Invalid argument generation_config/);for(const value of [key,content,'a'.repeat(40),'https://'])assert.ok(!result.includes(value));
 });
 
