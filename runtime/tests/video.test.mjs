@@ -109,3 +109,21 @@ test('HTTP cancellation remains reachable on a sealed active video, rejects wron
  let status;for(let i=0;i<100;i++){status=await(await fetch(service.url+'/api/status')).json();if(!status.video.running)break;await new Promise(r=>setTimeout(r,5));}
  assert.equal(status.video.stage,'canceled');assert.equal(status.video.result,null);assert.deepEqual(status.production.finalization,seal);assert.equal((await fetch(service.url+'/api/video-download')).status,409);
 });
+
+import {stagePresentation} from '../stage-presentation.mjs';
+import {pathToFileURL} from 'node:url';
+test('isolated video staging includes local presentation dependencies and can load music',async t=>{
+ const work=await mkdtemp(path.join(tmpdir(),'video-staging-'));
+ t.after(()=>rm(work,{recursive:true,force:true}));
+ await stagePresentation(work);
+ const music=await import(pathToFileURL(path.join(work,'music.mjs')).href);
+ assert.equal(typeof music.musicVolume,'function');
+ const pending=new Set(['presentation.tsx']);
+ for(const name of pending){
+   const code=await readFile(path.join(work,name),'utf8');
+   for(const [,ref] of code.matchAll(/(?:from\s*|import\s*\(?\s*)['"]\.\/([^'"]+)['"]/g)){
+     pending.add(path.extname(ref)?ref:ref+'.tsx');
+   }
+ }
+ assert.ok(pending.has('base64.mjs'));
+});

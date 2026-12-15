@@ -1,3 +1,4 @@
+import {stagePresentation} from './stage-presentation.mjs';
 import {resolveExplanation} from './explain-scenes.mjs';
 import {readFile,writeFile,mkdir,copyFile,stat} from 'node:fs/promises';
 import {createRequire} from 'node:module';
@@ -79,7 +80,7 @@ try{
   data.bookends.tools=[...new Set([...videoCredits({provider:data.provider,settings:data.settings,music}),...artworkTools])];
   }
   await writeFile(path.join(publicDir,'video-data.json'),JSON.stringify({data,theme}));
-  for(const name of ['presentation.tsx','explain-presentation.tsx','explain-scenes.mjs','motion-presentation.tsx','promo-presentation.tsx','motion.mjs','music.mjs','font-loader.mjs','subtitles.mjs'])await copyFile(path.join(here,name),path.join(work,name));
+  await stagePresentation(work);
   for(const name of ['NotoSansJP.ttf','NotoSansJP-OFL.txt','reveal-LICENSE.txt'])await copyFile(path.join(here,'vendor',name),path.join(publicDir,'narration',name));
   const entry=path.join(work,'main.tsx');await writeFile(entry,"import React from 'react';import {registerRoot} from 'remotion';import {NarratedPresentationComposition} from './presentation';import payload from './public/video-data.json';registerRoot(()=> <NarratedPresentationComposition data={payload.data} theme={payload.theme}/>);\n");
   checkCanceled();report({stage:'bundling',progress:0});
