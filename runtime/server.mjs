@@ -6,7 +6,7 @@ import {promisify} from 'node:util';
 import {stat} from 'node:fs/promises';
 import {musicSignature,musicTimeline,MUSIC_MODEL} from './music.mjs';
 import {randomBytes,randomUUID,timingSafeEqual,createHash} from 'node:crypto';
-import {readFile,realpath,mkdir,readdir,cp,rm} from 'node:fs/promises';
+import {readFile,realpath,mkdir,cp,rm} from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {NarrationSession,SAMPLE_SETTINGS,VOICE_GENDERS,previewFingerprint} from './core.mjs';
@@ -35,13 +35,6 @@ export async function startServer({session,port=6181,startupMode='resume',fixedP
     const target=await realpath(path.join(projectsDir,id)),parent=await realpath(projectsDir);
     if(path.dirname(target)!==parent)throw new Error('INVALID_PROJECT');return target;
   };
-  const clearPreviousProjects=async activeId=>{
-    for(const entry of await readdir(projectsDir,{withFileTypes:true})){
-      if(!entry.isDirectory()||entry.name===activeId||!projectPattern.test(entry.name))continue;
-      const target=await projectPath(entry.name);if(path.dirname(target)!==await realpath(projectsDir))throw new Error('INVALID_PROJECT');
-      await rm(target,{recursive:true});
-    }
-  };
   let projectId='original';try{const saved=JSON.parse(await readFile(pointer,'utf8'));await projectPath(saved.id);projectId=saved.id;}catch(error){if(error.code!=='ENOENT')throw new Error('SAVED_PROJECT_INVALID');}
   if(fixedProjectId!==undefined&&(startupMode!=='resume'||!projectPattern.test(fixedProjectId)||projectId!==fixedProjectId))throw new Error('PROJECT_SCOPE_MISMATCH');
   if(startupMode==='new'){
@@ -51,7 +44,6 @@ export async function startServer({session,port=6181,startupMode='resume',fixedP
   const rendererRoot=videoRendererRoot||await findRendererRoot(root);
   let production=await ProductionInputs.open(session.outputDir);
   const hadJob=await stat(path.join(session.outputDir,'job.json')).then(()=>true,e=>{if(e.code==='ENOENT')return false;throw e;});if(!hadJob){await session.setPresentation(FRESH_PRESENTATION);await production.saveBrief(FRESH_BRIEF);await production.savePause(DEFAULT_CUT_PAUSE_SECONDS);}
-  if(startupMode==='new')await clearPreviousProjects(projectId);
   let unsavedDraft=null,draftCanceled=false,adoptionError=null;let resumed=hadJob;
   const sourceMediaOptions=rendererRoot?{videoDuration:async(file,signal)=>videoDuration(rendererRoot,await production.assetPath(file),signal)}:{};
   const validateStoryboardMedia=async plan=>{
@@ -396,7 +388,7 @@ export async function startServer({session,port=6181,startupMode='resume',fixedP
         if(input.sessionId!==session.status().sessionId)throw new Error('SESSION_MISMATCH');if(input.revision!==session.revision())throw new Error('STALE_REVISION');
         if(route==='/api/new-project'&&input.discardPrevious!==true)throw new Error('PROJECT_CLEAR_CONFIRMATION_REQUIRED');
         inputBusy=true;
-        try{let id=input.id;if(route==='/api/new-project'||route==='/api/revision-project'){
+        try{const previousId=projectId;let id=input.id;if(route==='/api/new-project'||route==='/api/revision-project'){
           id=randomUUID();const destination=path.join(projectsDir,id);await mkdir(destination);
           if(route==='/api/revision-project'){
             const source=await realpath(session.outputDir);production.assertFinalization(session.status());
@@ -407,7 +399,7 @@ export async function startServer({session,port=6181,startupMode='resume',fixedP
             await atomicWrite(path.join(destination,'production.json'),JSON.stringify(revisedProduction,null,2));
             try{await atomicWrite(path.join(destination,'video-scenes.json'),await readFile(path.join(source,'video-scenes.json'),'utf8'));}catch(error){if(error.code!=='ENOENT')throw error;}
           }
-        }await switchProject(id,{fresh:route==='/api/new-project'});if(route==='/api/new-project'){await session.setPresentation(FRESH_PRESENTATION);await production.saveBrief(FRESH_BRIEF);await production.savePause(DEFAULT_CUT_PAUSE_SECONDS);}await clearPreviousProjects(id);}finally{inputBusy=false;}
+        }await switchProject(id,{fresh:route==='/api/new-project'});if(route==='/api/new-project'){await session.setPresentation(FRESH_PRESENTATION);await production.saveBrief(FRESH_BRIEF);await production.savePause(DEFAULT_CUT_PAUSE_SECONDS);if(previousId!=='original')await rm(await projectPath(previousId),{recursive:true});}}finally{inputBusy=false;}
         return json(res,200,status());
       }
       if(!['/api/key','/api/connection-check','/api/cancel','/api/preview','/api/prepare-samples','/api/render-video'].includes(route))production.assertWritable();

@@ -507,6 +507,7 @@ $('theme').addEventListener('change',guarded(async()=>{const name=$('theme').val
 async function changeProject(route,input={}){
  if(hasUserEdits())throw new Error('編集中の内容を保存してから切り替えてください');
  if(state.busy||localBusy||state.video?.running)throw new Error('BUSY');
+ if(route==='new-project'&&!window.confirm('現在の制作の台本・素材・作成済み音声をクリアして新しく始めますか？ 元の作品・他の保存済み作品・ダウンロード済みのMP4・M4Aは残ります。'))return;
  await pending(async()=>{
   const next=await api(route,{...input,sessionId:state.sessionId,revision:state.revision});const boot=await api('bootstrap');token=boot.token;instanceId=boot.instanceId;
   artworkDrafts.clear();visualDrafts.clear();for(const media of document.querySelectorAll('audio,video'))media.pause();

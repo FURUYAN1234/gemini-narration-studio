@@ -1290,3 +1290,5 @@ test('a saved video can replay after a restart without an API key or BGM',async(
   assert.equal(ui.get('video-player').played,true);
   assert.equal(ui.requests.some(r=>r.route==='generate'),false);
 });
+
+test('clearing a production requires confirmation at either entry point and cancel preserves content',async()=>{for(const id of ['new-project','new-project-bottom']){const ui=await setup({confirmResult:false}),before=ui.state();await ui.get(id).emit('click');assert.equal(ui.requests.some(r=>r.route==='new-project'),false,id+' must wait for confirmation');assert.equal(ui.state().sessionId,before.sessionId);assert.deepEqual(ui.state().rows,before.rows);assert.deepEqual(ui.state().production.assets,before.production.assets);}});

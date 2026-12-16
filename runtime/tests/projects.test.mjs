@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtemp,readFile,rm,readdir,mkdir,writeFile} from 'node:fs/promises';
+import {mkdtemp,readFile,rm,readdir,mkdir,writeFile,cp} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {NarrationSession} from '../core.mjs';
@@ -18,7 +18,7 @@ async function fixture(t){
  let token=(await (await fetch(service.url+'/api/bootstrap')).json()).token;
  const post=async(route,input,auth=token)=>{const response=await fetch(service.url+'/api/'+route,{method:'POST',headers:{'Content-Type':'application/json','X-Narration-Token':auth},body:JSON.stringify(input)});return {code:response.status,data:await response.json()};};
  const refresh=async()=>{token=(await (await fetch(service.url+'/api/bootstrap')).json()).token;};
- const restart=async()=>{await service.close();service=await startServer({session:await NarrationSession.open({outputDir:dir}),port:0,videoRendererRoot:dir,downloadsDir:path.join(dir,'downloads')});await refresh();};
+ const restart=async(startupMode='resume')=>{await service.close();service=await startServer({startupMode,session:await NarrationSession.open({outputDir:dir}),port:0,videoRendererRoot:dir,downloadsDir:path.join(dir,'downloads')});await refresh();};
  return {dir,session,original,seal,status,post,refresh,restart,token:()=>token};
 }
 test('new video isolates a sealed project, preserves its files/key, and allows design and palette selection',async t=>{
@@ -63,4 +63,31 @@ test('clearing into a new production retains one active workspace, survives rest
 
 test('startup never reads unrelated past-production files',async t=>{
  const f=await fixture(t);const unrelated=path.join(f.dir,'projects','11111111-1111-4111-8111-111111111111');await mkdir(unrelated);await writeFile(path.join(unrelated,'job.json'),'invalid old history');await f.restart();assert.equal((await f.status()).projectId,'original');assert.equal((await f.status()).projects,undefined);
+});
+
+test('revision preserves UUID source and siblings, and explicit clear removes only the current revision',async t=>{
+ const f=await fixture(t),id='11111111-1111-4111-8111-111111111111',sibling='22222222-2222-4222-8222-222222222222';
+ const projects=path.join(f.dir,'projects'),source=path.join(projects,id);
+ await mkdir(source);await mkdir(path.join(projects,sibling));await writeFile(path.join(projects,sibling,'keep.txt'),'retained');
+ for(const name of ['job.json','production.json','audio','materials'])await cp(path.join(f.dir,name),path.join(source,name),{recursive:true});
+ await writeFile(path.join(f.dir,'active-project.json'),JSON.stringify({id}));await f.restart();
+ const old=await f.status();assert.equal(old.projectId,id);
+ const revised=await f.post('revision-project',{sessionId:old.sessionId,revision:old.revision});assert.equal(revised.code,200,JSON.stringify(revised.data));
+ assert.notEqual(revised.data.projectId,id);assert.deepEqual(await readFile(path.join(source,'job.json')),f.original);assert.deepEqual(await readFile(path.join(source,'production.json')),f.seal);
+ const audio=old.rows[0].audio.file;assert.deepEqual(await readFile(path.join(source,'audio',audio)),await readFile(path.join(projects,revised.data.projectId,'audio',audio)));
+ await f.refresh();const cleared=await f.post('new-project',{sessionId:revised.data.sessionId,revision:revised.data.revision,discardPrevious:true});assert.equal(cleared.code,200);
+ assert.deepEqual((await readdir(projects)).sort(),[id,sibling,cleared.data.projectId].sort());assert.equal(await readFile(path.join(projects,sibling,'keep.txt'),'utf8'),'retained');
+});
+
+test('startup-new preserves all previously saved UUID projects',async t=>{
+ const f=await fixture(t),id='11111111-1111-4111-8111-111111111111',sibling='22222222-2222-4222-8222-222222222222';
+ const projects=path.join(f.dir,'projects');
+ for(const saved of [id,sibling]){await mkdir(path.join(projects,saved));await writeFile(path.join(projects,saved,'keep.txt'),'retained-'+saved);}
+ await writeFile(path.join(f.dir,'active-project.json'),JSON.stringify({id}));
+ await f.restart('new');const current=await f.status();
+ assert.notEqual(current.projectId,id);
+ assert.deepEqual((await readdir(projects)).sort(),[id,sibling,current.projectId].sort());
+ for(const saved of [id,sibling])assert.equal(await readFile(path.join(projects,saved,'keep.txt'),'utf8'),'retained-'+saved);
+ assert.deepEqual(await readFile(path.join(f.dir,'job.json')),f.original);
+ assert.deepEqual(await readFile(path.join(f.dir,'production.json')),f.seal);
 });

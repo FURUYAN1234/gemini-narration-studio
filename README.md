@@ -6,9 +6,9 @@ Operation guide / 操作ガイド: Open the PDF to review the application workfl
 
 Read both Japanese A4 guides from the app header or the public installation page. / 日本語A4の操作・API設定ガイドは、アプリ上部と公開導入ページから別タブで開けます。
 
-# Narrated Video Maker / ナレーション動画メーカー v2.0.2
+# Narrated Video Maker / ナレーション動画メーカー v2.0.3
 
-[Release notes / 更新内容](docs/releases/v2.0.2.md) · [OpenAI production PDF / OpenAI制作マニュアル（PDF）](docs/narration-openai-guide.pdf)
+[Release notes / 更新内容](docs/releases/v2.0.3.md) · [OpenAI production PDF / OpenAI制作マニュアル（PDF）](docs/narration-openai-guide.pdf)
 
 ## OpenAI and Blender / OpenAIとBlenderで作る
 
@@ -160,7 +160,7 @@ Use the optional cut-level image or script correction controls when needed. They
 
 ## Save, resume and start again / 保存・再開・新しい制作
 
-Working data is stored in `%USERPROFILE%\GeminiNarrationStudio`; exported MP4/M4A files are in Downloads. There is no production-history menu. / 作業データは `%USERPROFILE%\GeminiNarrationStudio`、書き出したMP4/M4Aはダウンロードに保存します。制作履歴のメニューはありません。
+Working data is stored in `%USERPROFILE%\GeminiNarrationStudio`; exported MP4/M4A files are in Downloads. There is no production-history menu. Creating a revision preserves the original editable project folder. / 作業データは `%USERPROFILE%\GeminiNarrationStudio`、書き出したMP4/M4Aはダウンロードに保存します。制作履歴のメニューはありません。修正版を作成しても元の編集データは作業フォルダーに残ります。
 
 **Double-click the batch to resume your saved production.** If the app is already running, the launcher reopens its current page while ongoing work continues. Existing commands or shortcuts using `--resume` still work. / **バッチをダブルクリックすると、保存した制作を再開します。** アプリが起動済みなら同じ画面を開き、処理中の作業も続きます。`--resume` を指定した既存のコマンドやショートカットも引き続き使えます。
 
@@ -268,6 +268,12 @@ An empty setup disables workflow pause as well. Once the production has content,
 - [GitHub](https://github.com/FURUYAN1234/clip-drop) · [note](https://note.com/happy_duck780/n/n8a38199a75db)
 
 ## 更新履歴 / Changelog
+
+### v2.0.3 (2026-12-16)
+
+Creating a revision preserves the original editable project and other saved projects, including when editing from a finalized step. Confirmed clearing removes only the current non-legacy project. Startup does not remove earlier projects. / 確定後の工程別編集を含め、修正版を作成しても元の編集データと他の保存済み作品は残ります。確認後のクリアでは旧形式を除く現在の制作だけを削除し、起動時に過去の制作を削除しません。
+
+Two transitive SemVer dependencies are pinned to 7.8.6 while Remotion remains at its existing version. / 間接依存のSemVer 2箇所を7.8.6に固定しました。Remotionの版は変更していません。
 
 ### v2.0.2 (2026-12-15)
 
