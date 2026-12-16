@@ -1,1 +1,2 @@
 *.pdf binary
+scripts/web-security.mjs text eol=lf
