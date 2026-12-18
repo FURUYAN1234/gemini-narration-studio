@@ -18,7 +18,7 @@ https://furuyan1234.github.io/gemini-narration-studio/
 
 最新版の配布はこちらです。
 
-https://github.com/FURUYAN1234/gemini-narration-studio/releases/latest
+https://github.com/FURUYAN1234/gemini-narration-studio/archive/refs/heads/main.zip
 
 ## どんな動画を作れるか
 

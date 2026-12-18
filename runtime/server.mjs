@@ -280,6 +280,7 @@ export async function startServer({session,port=6181,startupMode='resume',fixedP
           res.writeHead(range.partial?206:200);return res.end(bytes.subarray(range.start,range.end+1));
         }
         if(route==='/script-flow.mjs'){res.setHeader('Content-Type','text/javascript; charset=utf-8');return res.end(await readFile(path.join(here,'script-flow.mjs')));}
+        if(route==='/cinema-timing.mjs'){res.setHeader('Content-Type','text/javascript; charset=utf-8');return res.end(await readFile(path.join(here,'cinema-timing.mjs')));}
         if(route==='/motion.mjs'){res.setHeader('Content-Type','text/javascript; charset=utf-8');return res.end(await readFile(path.join(here,'motion.mjs')));}
         const assets={'/cinema-panel.mjs':'cinema-panel.mjs','/':'index.html','/app.mjs':'app.mjs','/promo-tools.mjs':'promo-tools.mjs','/style.css':'style.css'};
         if(assets[route]){res.setHeader('Content-Type',route==='/'?'text/html; charset=utf-8':route.endsWith('.mjs')?'text/javascript; charset=utf-8':'text/css; charset=utf-8');return res.end(await readFile(path.join(here,'ui',assets[route])));}

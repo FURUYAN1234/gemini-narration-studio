@@ -1,3 +1,5 @@
+import {CINEMA_MAX_SECONDS,CINEMA_NEAR_LIMIT_SECONDS,cinemaTiming,estimatedCinemaAudioUSD} from '../cinema-timing.mjs';
+
 const $=id=>document.getElementById(id),astra='gpt-6.3-astra';
 const modes={standard:'スタンダード',professional:'プロフェッショナル',cinematic:'シネマティック',hyper:'ハイパー',ultimate:'超絶スペクタクル'};
 const scenes={auto:'自動で選ぶ',orbit:'軌道リング',wave:'音の波',city:'光の都市',grid:'立体グリッド',prism:'結晶',vortex:'光のトンネル',burst:'粒子の放射',code:'コードと3Dの組み立て',process:'試行と進捗',source:'登録素材'};
@@ -36,6 +38,8 @@ const messages={
  BLENDER_INSTALL_FAILED:'専用フォルダーに保存できません。書き込み権限を確認してください。',
  BLENDER_TEST_FAILED:'テスト画像の作成または起動確認に失敗しました。',
  WINDOWS_X64_REQUIRED:'自動導入は Windows x64 で利用できます。',
+ CINEMA_ESTIMATED_DURATION_LIMIT:'台本と保存済み音声から見積もった尺が10分を超えています。カットを章ごとに分けてから作成してください。',
+ CINEMA_DURATION_LIMIT:'実際の読み上げ時間を含む尺が10分を超えました。音声を再利用できる状態で保存しました。カットを章ごとに分けてください。',
  NO_OPENAI_TAKE:'再利用できるOpenAI音声付き動画がありません。',VOICE_CACHE_INCOMPLETE:'読みや音声設定が前回と異なるカットがあります。前回と同じ読みに戻すか、OpenAIで音声を作成してください。',API_KEY_REQUIRED:'上の欄でOpenAIのキーを登録してください。',PROVIDER_MODEL_NOT_FOUND:'指定モデルを利用できません。モデル一覧を更新し、使用するモデルを選んでください。',INVALID_CINEMA_SETTINGS:'空の字幕や読み、設定の範囲をご確認ください。',TITLE_CALL_REQUIRED:'最初の字幕を正式タイトルに合わせ、本文を1カット以上追加してください。',BLENDER_REQUIRED:'Blenderをセットアップしてください。',BUSY:'処理中です。完了してから操作してください。',STALE_REVISION:'別の画面で変更されています。手元の編集を控えてから再読込してください。',ASSET_NOT_FOUND:'登録素材を選ぶか、別の背景を選んでください。'};
 function control([k,name,type,def,level=0]){
  const body=typeof type==='boolean'?'<input type="checkbox" '+(type?'checked':'')+'> '+name:name+(type==='text'?'<textarea rows="2" maxlength="350">'+def+'</textarea>':Array.isArray(type)?'<input type="number" required min="'+type[0]+'" max="'+type[1]+'" value="'+def+'">':'<select>'+options(type)+'</select>');
@@ -59,9 +63,9 @@ export function initCinema({api,get,render,message,dirty}){
  '<div class="film-actions" id="film-blender"><strong id="film-engine">Blender を確認中</strong><button id="film-detect" class="secondary">再検出</button><button id="film-setup" hidden>Blender 4.5 を専用フォルダーに導入</button></div></fieldset><fieldset id="film-editor">'+
  '<div class="film-grid"><label>正式タイトル<input id="film-title" maxlength="100" placeholder="冒頭で表示・読み上げ"></label><label class="wide">テーマ・長さ・演出の希望<textarea id="film-brief" rows="2" maxlength="3600" placeholder="例　約20秒。1カット1文、速いカメラと青い光で。"></textarea></label></div>'+
  '<div class="film-actions"><button id="film-plan">AIで絵コンテを作る（API利用）</button><button class="secondary" id="film-import">下の採用台本を取り込む</button></div>'+
- '<p class="help">AI作成・取り込みで下のカットを置き換えます。手入力の場合はタイトルから始めてください。共通編集で登録した画像・動画も背景に使えます。素材を選ぶと3D背景に優先します。</p>'+
+ '<p class="help">AI作成・取り込みで下のカットを置き換えます。手入力の場合はタイトルから始めてください。3Dのプリセットは抽象背景です。操作画面、実物、比較結果を説明するカットには、共通編集に登録した画像・動画を選んでください。素材は背景の設定に優先します。</p>'+
  '<div id="film-list"></div><div class="film-actions"><button id="film-add" class="secondary">＋ カット追加</button><button class="secondary" id="film-save">設定とカットを保存</button><span id="film-dirty"></span></div>'+
- '<p id="film-estimate"></p><p class="help">AI作成はタイトル・指示とモードを、動画作成は読みと声の指示をOpenAIに送信します。AI検査は字幕・音声・代表画像も送ります。AI合成音声を使用します。映像・BGMは端末で作成します。</p>'+
+ '<p id="film-estimate"></p><p id="film-duration-guidance" class="help" role="status" hidden></p><p class="help">AI作成はタイトル・指示とモードを、動画作成は読みと声の指示をOpenAIに送信します。AI検査は字幕・音声・代表画像も送ります。AI合成音声を使用します。映像・BGMは端末で作成します。</p>'+
  '<div class="film-actions"><button id="film-render">ナレーション動画を作る（API利用）</button><button class="secondary" id="film-remix" hidden>前回の音声で演出を再調整</button><button class="secondary" id="film-rehearse">仮ナレーションで試写（Windows・APIなし）</button></div></fieldset>'+
  '<div id="film-status"><div class="film-actions"><button class="secondary" id="film-cancel" hidden>処理を中止</button><span id="film-phase" role="status"></span></div><progress id="film-progress" aria-labelledby="film-phase" max="100" hidden></progress><div id="film-transfer" hidden></div></div><p id="film-warning" role="alert"></p>'+
  '<div id="film-result" hidden><h3 id="film-caption"></h3><video id="film-preview" controls playsinline preload="metadata"></video><div class="film-actions"><a id="film-link">動画を開く</a><a id="film-download">MP4を保存</a></div><p id="film-review"></p></div>';
@@ -81,7 +85,7 @@ export function initCinema({api,get,render,message,dirty}){
   if(f('list').children.length>=48)return;
   const card=document.createElement('section');card.className='film-shot';
   card.innerHTML='<div class="film-actions"><strong></strong><button class="quiet" data-op="up">上へ</button><button class="quiet" data-op="down">下へ</button><button class="quiet" data-op="delete">削除</button></div><div class="film-grid">'+
-  '<label>表示する字幕（改行で区切る）<textarea data-k="caption" maxlength="180" rows="2"></textarea></label><label>読み上げる文<textarea data-k="speech" maxlength="300" rows="2"></textarea></label>'+
+  '<label>表示する字幕（改行で区切る）<textarea data-k="caption" maxlength="180" rows="2"></textarea></label><label>読み上げる文（固有名詞や難読語は読みを記入）<textarea data-k="speech" maxlength="300" rows="2"></textarea></label>'+
   '<label>見出し<input data-k="headline" maxlength="60"></label><label>個別モード<select data-k="mode">'+options({inherit:'全体に合わせる',...modes})+'</select></label>'+
   '<label>背景<select data-k="scene">'+options(scenes)+'</select></label><label>登録素材<select data-k="asset"></select></label><label class="wide">背景のヒント（自動選択時）<input data-k="note" maxlength="180"></label></div>';
   for(const n of card.querySelectorAll('[data-k]')){const k=n.dataset.k;if(k==='asset')assets(n,c.asset||'');else if(c[k]!=null)n.value=c[k]}
@@ -100,8 +104,11 @@ export function initCinema({api,get,render,message,dirty}){
   f('blender').hidden=!advanced;
   Array.from(f('list').children).forEach((e,i)=>{e.querySelector('strong').textContent=i?'CUT '+String(i+1).padStart(2,'0'):'01　タイトル';});
   f('dirty').textContent=edited?'未保存の変更があります':rev&&get().cinema.plan?'保存済み':'';
-  const seconds=Math.ceil(p.cuts.reduce((t,c)=>t+.35+c.speech.length/6.2,0)||20);
-  f('estimate').textContent='目安　約'+seconds+'秒 ／ '+(seconds*30)+'フレーム ／ 音声出力 約 $'+(seconds*(o.speechModel===speech[1]?.015/60:.0002)).toFixed(3)+'（入力・台本・画像・検査は別料金）';
+  const {duration,frames,audioSeconds}=cinemaTiming(p);
+  f('estimate').textContent='目安　約'+duration+'秒 ／ '+frames+'フレーム ／ 音声出力 約 $'+estimatedCinemaAudioUSD(audioSeconds,o.speechModel).toFixed(3)+'（入力・台本・画像・検査は別料金）';
+  const guidance=f('duration-guidance');
+  guidance.hidden=!p.cuts.length||duration<CINEMA_NEAR_LIMIT_SECONDS;
+  guidance.textContent=guidance.hidden?'':'完成尺の上限は'+(CINEMA_MAX_SECONDS/60)+'分です。実際の発話速度により見積もりは変わります。上限に近い台本は章ごとに分けてください。';
  }
  function fill(p){
   f('title').value=p?.title||'';f('brief').value=p?.brief||'';

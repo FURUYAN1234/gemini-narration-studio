@@ -4,7 +4,6 @@ function clock(t){
  return Math.floor(v/360000)+':'+[Math.floor(v/6000)%60,Math.floor(v/100)%60].map(x=>String(x).padStart(2,'0')).join(':')+'.'+String(v%100).padStart(2,'0');
 }
 const clean=t=>t.replace(/[{}\\\r\n]/g,' ').trim();
-const lines=(s,size)=>Array.from(s).reduce((a,x)=>{if([...a.at(-1)].length>=size&&!/[、。！？）」』]/.test(x))a.push('');a[a.length-1]+=x;return a},['']);
 // Explicit lines are timed as separate caption cards. Otherwise split on sentence punctuation,
 // then wrap at word boundaries. Keep Japanese particles and auxiliary verbs with their phrase.
 const opener=/^[「『（(【［]$/u;
@@ -21,6 +20,37 @@ const chunks=text=>{
  return groups;
 };
 const width=s=>Array.from(s).reduce((n,c)=>n+(/[ -~]/.test(c)?.58:1),0);
+const titleWidth=s=>Array.from(s).reduce((n,c)=>n+(/[MW@%]/.test(c)?1:/[ilI .,:!']/u.test(c)?.38:/^[\x21-\x7e]$/u.test(c)?.8:1.05),0);
+
+function wrapHeading(text,limit){
+ const output=[];
+ let line='';
+ for(const group of chunks(text)){
+  if(line&&titleWidth(line+group)>limit){output.push(line.trim());line='';}
+  line+=group;
+ }
+ if(line.trim())output.push(line.trim());
+ return output;
+}
+
+export function fitCinemaHeading(text,{opening=false,typography}={}){
+ // Reserve space for the widest point of the entrance, including rotation,
+ // sideways movement and the outline around each line.
+ const width=typography==='trailer'?1390:typography==='glide'?1450:typography==='still'?1650:1470;
+ const height=opening?300:370;
+ const maxSize=opening?168:126;
+ const minSingleLine=opening?78:62;
+ const value=clean(text).replace(/\s+/gu,' ');
+ if(!value)return {lines:[],size:maxSize};
+ for(let size=maxSize;size>0;size--){
+  const limit=width/size;
+  const lines=titleWidth(value)<=limit?[value]:size>minSingleLine?wrapHeading(value,limit):[];
+  if(lines.length&&lines.length*size*1.25<=height&&lines.every(line=>titleWidth(line)<=limit)){
+   if(lines.length===1||titleWidth(value)>width/minSingleLine)return {lines,size};
+  }
+ }
+ return {lines:[value],size:1};
+}
 export function captionCards(text,limit=37){
  const explicit=text.trim().split(/\r?\n+/).map(clean).filter(Boolean);
  if(!explicit.length)return [];
@@ -99,16 +129,15 @@ export function graphics(cut,title,sec,mode,no){
   put(.23,Math.min(sec-.15,2.4),0,'\\an7\\pos(571,594)\\p1\\bord0\\shad0\\c&H'+accent+'&\\alpha&H25&\\fscx15\\t(0,560,\\fscx100)\\fad(75,200)','m 0 0 l 754 0 744 8 0 8');
  }
  const heading=no===0?title:cut.headline;
- const motion=trailer?'\\pos(960,495)\\fscx181\\fscy178\\frz-9\\fax-.14\\t(0,182,0.55,\\fscx98\\fscy101\\frz1\\fax0)\\t(182,315,\\fscx100\\fscy100\\frz0)':mode.typography==='still'?'\\pos(960,495)':mode.typography==='glide'?'\\move(810,495,960,495,0,390)':'\\pos(960,495)\\fscx132\\fscy132\\t(0,245,\\fscx100\\fscy100)';
+ const motion=trailer?'\\pos(960,495)\\fscx116\\fscy112\\frz-4\\t(0,182,0.55,\\fscx98\\fscy101\\frz1)\\t(182,315,\\fscx100\\fscy100\\frz0)':mode.typography==='still'?'\\pos(960,495)':mode.typography==='glide'?'\\move(810,495,960,495,0,390)':'\\pos(960,495)\\fscx116\\fscy116\\t(0,245,\\fscx100\\fscy100)';
  const end=no===0?sec:Math.min(sec*.77,2.25);
  if(heading){
-  const text=lines(clean(heading),no===0?18:15);
-  const fs=Math.min(trailer?(no===0?174:141):(no===0?168:126),Math.floor(1450/Math.max(...text.map(row=>row.replace(/[ -~]/g,'a').split('').reduce((a,c)=>a+(c==='a'?.62:1),0)))),Math.floor(460/text.length));
-  const face=trailer?(no===0?'\\fnArial Black\\fsp4':'\\fnYu Gothic UI\\fsp4'):'';
+  const {lines:text,size:fs}=fitCinemaHeading(heading,{opening:no===0,typography:mode.typography});
+  const face=trailer?(no===0?'\\fnArial Black':'\\fnYu Gothic UI'):'';
   put(0,end,1,face+motion+'\\fs'+fs+'\\1a&HFF&\\blur15\\bord16\\3a&H40&\\fad(100,160)',text.join('\\N'));
   put(0,end,2,face+motion+'\\fs'+fs+(trailer?'\\bord2\\shad2\\fad(65,170)':'\\bord1\\shad0\\fad(100,160)'),text.join('\\N'));
  }
- if(no===0&&!cut.asset)put(.09,sec,2,'\\pos(960,678)\\fs25\\fsp6\\bord0\\shad1\\fad(160,140)',mode.preview?'LOCAL VOICE   /   PREVIEW':'AI NARRATION   /   OPENAI');
+ if(no===0&&!cut.asset)put(.09,sec,2,'\\pos(960,706)\\fs25\\fsp6\\bord0\\shad1\\fad(160,140)',mode.preview?'LOCAL VOICE   /   PREVIEW':'AI NARRATION   /   OPENAI');
  if(no>0){
   const pages=captionCards(cut.caption);
   const weights=pages.map(rows=>Math.max(1,width(rows.join('').replace(/[、。！？!?（）「」\s]/gu,''))));

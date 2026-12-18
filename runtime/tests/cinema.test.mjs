@@ -7,7 +7,8 @@ import {NarrationSession,wavInfo} from '../core.mjs';
 import {OpenAIClient,ASTRA,SPEECH,wrapPCM} from '../openai.mjs';
 import {Cinema} from '../cinema.mjs';
 import {score} from '../score.mjs';
-import {captionCards,captionTimes,graphics} from '../cinema-type.mjs';
+import {cinemaTiming,estimatedCinemaAudioUSD} from '../cinema-timing.mjs';
+import {captionCards,captionTimes,fitCinemaHeading,graphics} from '../cinema-type.mjs';
 test('illustrated cuts reserve their own title zones and keep a full-width subtitle clause on one line',()=>{
  const text='比較、手順、数字強調、棒グラフから、内容に合う見せ方を使えます。';
  assert.deepEqual(captionCards(text),[[text]]);
@@ -106,4 +107,34 @@ test('final cut fades smoothly without a transition hit into silence',()=>{
  assert.ok(peak(transition,4.5,4.79)>100);
  const bed=score(5,{...cfg,bgm:true,sfx:false},[0]);
  assert.ok(peak(bed,4.93,5)<peak(bed,3.7,4.2)*.2);
+});
+
+test('cinema headings keep a mixed-width title together and wrap a wide heading at text boundaries',()=>{
+ const title='FURU Animation Studio';
+ for(const typography of ['still','glide','trailer','punch']){
+  const output=fitCinemaHeading(title,{opening:true,typography});
+  assert.deepEqual(output.lines,[title]);
+  assert.ok(output.size>=78);
+ }
+ const text='高解像度のプレビューを確認してから、完成した動画を保存します。';
+ const wide=fitCinemaHeading(text,{typography:'trailer'});
+ assert.ok(wide.lines.length>1);
+ assert.equal(wide.lines.join(''),text);
+ assert.ok(wide.lines.every(line=>!/[「『（]$/u.test(line)&&!/^[、。」』）]/u.test(line)));
+});
+
+test('cinema rejects an overlong video before choosing or contacting a paid model, but saves its draft',async t=>{
+ const {c,session}=await fixture(t);
+ await session.selectSupplier('openai');
+ const plan={...sample,cuts:[sample.cuts[0],...Array.from({length:47},()=>({caption:'光',speech:'あ'.repeat(90)}))]};
+ const before=c.info();
+ assert.equal(estimate(readPlan(plan)).exceedsLimit,true);
+ await assert.rejects(c.action({op:'render',version:before.revision,plan,consent:true}),/CINEMA_ESTIMATED_DURATION_LIMIT/);
+ assert.equal(c.info().revision,before.revision);
+ assert.equal(c.info().running,false);
+ assert.equal((await c.action({op:'save',version:before.revision,plan})).plan.cuts.length,48);
+ const timings=Array.from({length:48},()=>1);
+ assert.equal(cinemaTiming(readPlan(plan),timings).exceedsLimit,false);
+ assert.equal(cinemaTiming(readPlan(sample),[400,200]).exceedsLimit,true);
+ assert.equal(estimatedCinemaAudioUSD(60,SPEECH[0]),.024);
 });

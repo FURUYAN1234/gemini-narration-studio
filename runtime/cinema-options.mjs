@@ -1,4 +1,5 @@
 import * as z from 'zod/v4';
+import {cinemaTiming,estimatedCinemaAudioUSD} from './cinema-timing.mjs';
 import {ASTRA,IMAGE,NARRATORS,SPEECH} from './openai.mjs';
 export const MODES=['standard','professional','cinematic','hyper','ultimate'];
 export const SCENES=['auto','orbit','wave','prism','city','vortex','burst','grid','code','process','source'];
@@ -38,9 +39,8 @@ export function readPlan(input,ready=false){
  return plan;
 }
 export function estimate(plan){
- const duration=plan.cuts.reduce((t,c)=>t+.35+c.speech.length/6.2,0)||20;
- const frames=Math.ceil(duration*30);
+ const {duration,frames,audioSeconds,exceedsLimit}=cinemaTiming(plan);
  const advanced=plan.cuts.some(c=>!c.asset&&resolveCut(plan.options,c).tier>0)||(!plan.cuts.length&&plan.options.mode!=='standard');
- return {duration:Math.ceil(duration),frames,advanced,megabytes:Math.ceil(frames*(advanced?.58:.06)+80),
-  audioUSD:plan.options.speechModel===SPEECH[1]?duration*.015/60:duration*10*20/1e6};
+ return {duration,frames,exceedsLimit,advanced,megabytes:Math.ceil(frames*(advanced?.58:.06)+80),
+  audioUSD:estimatedCinemaAudioUSD(audioSeconds,plan.options.speechModel)};
 }

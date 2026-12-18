@@ -67,7 +67,7 @@ export class OpenAIClient {
   const {voice,model,style,pitch}=settings;
   if(this.speechModels&&!this.speechModels.includes(model))fail('PROVIDER_MODEL_NOT_FOUND');
   if(!NARRATORS.includes(voice)||!SPEECH.includes(model))fail('INVALID_VOICE');
-  const instructions='日本語のナレーター。原稿だけを正確に読み上げる。挨拶や返事は禁止。'+(style||'')+(pitch==='low'?'やや低く。':pitch==='high'?'やや高く。':'');
+  const instructions='日本語のナレーター。原稿の最初の音から最後まで、一度だけ正確に読む。読みや言葉を補ったり言い換えたりせず、挨拶や返事は入れない。'+(style||'')+(pitch==='low'?'やや低く。':pitch==='high'?'やや高く。':'');
   if(model===SPEECH[1])return wrapPCM(await this.call('audio/speech',{model,voice,input:text,instructions,response_format:'pcm'},signal));
   if(this.contains(text+instructions))fail('CREDENTIAL_IN_TEXT');
   signal?.throwIfAborted();

@@ -6,9 +6,9 @@ Operation guide / 操作ガイド: Open the PDF to review the application workfl
 
 Read both Japanese A4 guides from the app header or the public installation page. / 日本語A4の操作・API設定ガイドは、アプリ上部と公開導入ページから別タブで開けます。
 
-# Narrated Video Maker / ナレーション動画メーカー v2.0.3
+# Narrated Video Maker / ナレーション動画メーカー v2.0.4
 
-[Release notes / 更新内容](docs/releases/v2.0.3.md) · [OpenAI production PDF / OpenAI制作マニュアル（PDF）](docs/narration-openai-guide.pdf)
+[Release notes / 更新内容](docs/releases/v2.0.4.md) · [OpenAI production PDF / OpenAI制作マニュアル（PDF）](docs/narration-openai-guide.pdf)
 
 ## OpenAI and Blender / OpenAIとBlenderで作る
 
@@ -43,7 +43,7 @@ Public installation guide / 導入・配布ページ: [https://furuyan1234.githu
 
 Turn reference materials and scripts into 16:9 videos with Japanese narration, captions, pictures, motion and automatic BGM on Windows. / 参考資料と台本から、日本語ナレーション、字幕、画像、動き、自動BGMのある16:9動画をWindowsで作ります。
 
-[Download the latest release / 最新版をダウンロード](https://github.com/FURUYAN1234/gemini-narration-studio/releases/latest) · [Public installation guide / 公開導入ページ](https://furuyan1234.github.io/gemini-narration-studio/) · [Japanese beginner PDF / はじめての方向けPDF](docs/narration-guide.pdf)
+[Download the local app ZIP / ローカルアプリのZIPをダウンロード](https://github.com/FURUYAN1234/gemini-narration-studio/archive/refs/heads/main.zip) · [Public installation guide / 公開導入ページ](https://furuyan1234.github.io/gemini-narration-studio/) · [Japanese beginner PDF / はじめての方向けPDF](docs/narration-guide.pdf)
 
 Use **使い方マニュアル（PDF）** in the app header to read the bundled guide in a separate tab and save it from the PDF viewer. / アプリ上部の **使い方マニュアル（PDF）** から別タブで読めます。保存はPDFビューアーから行えます。ネット接続やAPIキーは不要です。
 
@@ -268,6 +268,14 @@ An empty setup disables workflow pause as well. Once the production has content,
 - [GitHub](https://github.com/FURUYAN1234/clip-drop) · [note](https://note.com/happy_duck780/n/n8a38199a75db)
 
 ## 更新履歴 / Changelog
+
+### v2.0.4 (2026-12-18)
+
+- Cinema video headings fit the available width, preserve words where possible, and reserve room for entrance animations. / OpenAI映像スタジオでは題字と見出しを表示幅に合わせ、単語をできる限り保ちながら、動きに必要な余白を確保します。
+- The studio checks the estimated video duration before requesting narration and enforces the 10-minute limit using measured audio. Split long videos into chapters. / 台本と保存済み音声の尺から、音声生成を始める前に10分上限を確認します。上限は実際の音声尺でも確認します。長尺は章に分けてください。
+- Use registered screenshots, images or video where a cut explains an actual interface, object or comparison. Keep a separate pronunciation in the read-aloud field and check the first and last sounds in the finished video. / 操作画面・実物・比較の説明には登録した画像や動画を割り当てます。難読語は読み上げ欄で読みを指定し、完成動画で語頭と語尾まで試聴します。
+- For a new production started with the bundled skill, the skill proposes OpenAI Ultimate Spectacle. Saved project settings and explicit choices take precedence. / 同梱制作スキルから新規制作を始めるとOpenAIの超絶スペクタクルを初期案にします。保存済みの設定や個別の指定を優先します。
+- The Realtime Mini estimate uses about 20 assistant audio tokens per second at $20 per million output tokens (about $0.024 per minute of speech). / Realtime Miniの概算は発話1秒約20出力トークン、100万出力トークンあたり20ドル（発話1分あたり約0.024ドル）です。 [OpenAI pricing](https://developers.openai.com/api/docs/pricing), [Realtime cost guide](https://developers.openai.com/api/docs/guides/voice-latency-cost?voice-api=realtime)
 
 ### v2.0.3 (2026-12-16)
 

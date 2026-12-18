@@ -8,6 +8,7 @@ import {findBlender,renderStage,run,setupBlender} from './blender.mjs';
 import {wavInfo} from './core.mjs';
 import {readPlan,estimate,resolveCut,OPTIONS} from './cinema-options.mjs';
 import {graphics} from './cinema-type.mjs';
+import {CINEMA_FPS,CINEMA_MAX_SECONDS,cinemaCutFrames,cinemaTiming} from './cinema-timing.mjs';
 import {score} from './score.mjs';
 import {fullDecodeVideo} from './video.mjs';
 const digest=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
@@ -67,6 +68,10 @@ export class Cinema {
      if(!this.result||this.result.preview)fail('NO_OPENAI_TAKE');
      for(const cut of plan.cuts)if(!await exists(path.join(this.dir,'cache',voiceKey(cut,plan.options)+'.wav')))fail('VOICE_CACHE_INCOMPLETE');
     }
+    if(video){
+     const cachedSeconds=preview?[]:await this.cachedSpeechSeconds(plan);
+     if(cinemaTiming(plan,cachedSeconds).exceedsLimit)fail('CINEMA_ESTIMATED_DURATION_LIMIT');
+    }
     if(!preview&&!reuseOnly&&op!=='save'&&!ai)fail('API_KEY_REQUIRED');
     if(op!=='save'&&consent!==true)fail('GENERATION_CONSENT_REQUIRED');
     if(ai&&!preview&&!reuseOnly&&op!=='save')ai.choose(plan.options.model,plan.options.imageModel);
@@ -91,7 +96,7 @@ export class Cinema {
     if(op==='setup')this.blender=await setupBlender(signal,report);
     else if(op==='plan'){
      report('台本と各カットの演出を設計しています',12);
-     const r=await ai.json('日本語の映像ディレクター。ユーザーのテーマと長さに従う。根拠のない数値は使わず、1カットにつき短い1文。最初のカットは指定の正式タイトルだけを表示し読み上げる。読みは発話用日本語とし英数字の読みも明示。2カット目以降は固有の短い見出しと発話通りの字幕を分ける。各カットの話題が分かる主役と画面を考え、隣のカットと同じ構図や背景が連続しないようにする。waveは音や時間軸、prismは光学や分岐、codeはコードで物を動かす抽象例、processは試行を重ねる進捗を描く。JSON形式 {"cuts":[{"caption":"字幕","speech":"読み","headline":"見出し","scene":"orbit|wave|city|burst|grid|vortex|prism|code|process から一つ","note":"カメラと色の指示"}]}。3〜8カット。',JSON.stringify({title:plan.title,brief:plan.brief,mode:plan.options.mode}),signal);
+     const r=await ai.json('日本語の映像ディレクター。ユーザーのテーマと長さに従う。根拠のない数値は使わず、1カットにつき短い1文。最初のカットは指定の正式タイトルだけを表示し読み上げる。読みは発話用日本語とし英数字の読みも明示。2カット目以降は固有の短い見出しと発話通りの字幕を分ける。各カットの話題に沿う演出を考え、隣のカットと同じ構図や背景が連続しないようにする。既成3Dシーンは抽象背景です。画面の操作、実物や比較結果の説明が必要なら、利用者が画像・動画を登録して差し替える必要がある旨をnoteに書く。存在しない画面や素材を描写済みと扱わない。waveは音や時間軸、prismは光学や分岐、codeはコードで物を動かす抽象例、processは試行を重ねる進捗を描く。JSON形式 {"cuts":[{"caption":"字幕","speech":"読み","headline":"見出し","scene":"orbit|wave|city|burst|grid|vortex|prism|code|process から一つ","note":"カメラと色の指示"}]}。3〜8カット。',JSON.stringify({title:plan.title,brief:plan.brief,mode:plan.options.mode}),signal);
      signal.throwIfAborted();const next=readPlan({...plan,cuts:r.data.cuts},true);
      await this.save(next);this.state.requestId=r.requestId;
     }else{
@@ -108,6 +113,12 @@ export class Cinema {
    return this.info();
   }finally{this.locked=false}
  }
+ async cachedSpeechSeconds(plan){
+  return Promise.all(plan.cuts.map(async cut=>{
+   const file=path.join(this.dir,'cache',voiceKey(cut,plan.options)+'.wav');
+   if(await exists(file))return wavInfo(await readFile(file)).durationSeconds;
+  }));
+ }
  async render({plan,ai,id,signal,report,preview=false,reuseOnly=false}){
   const env=await hyperframesInstallation();if(!env)fail('VIDEO_RENDERER_UNAVAILABLE');
   const {ffmpeg,ffprobe}=env,options=plan.options,[width,height]=sizes[options.quality];
@@ -115,7 +126,7 @@ export class Cinema {
   await mkdir(cache,{recursive:true});await mkdir(out,{recursive:true});
   const ff=(cwd,args)=>run(ffmpeg,['-nostdin','-hide_banner','-v','error','-y',...args],{cwd,signal});
   const shots=[],durations=[],cues=[],blends=[];
-  let elapsed=0,guideVoice;
+  let elapsed=0,totalFrames=0,guideVoice;
   for(const [i,cut] of plan.cuts.entries()){
    signal.throwIfAborted();
    const config=resolveCut(options,cut),no=i+1;
@@ -134,10 +145,10 @@ export class Cinema {
    const seconds=wavInfo(bytes).durationSeconds;
    const last=i===plan.cuts.length-1;
    const outro=last&&config.tier>0&&!cut.asset;
-   const tail=outro?1.75:i===0?.56:last?.78:.36;
-   const frames=Math.ceil((seconds+tail)*30);
-   const sec=frames/30;durations.push(frames);cues.push(elapsed);elapsed+=sec;
-   if(elapsed>600)fail('CINEMA_DURATION_LIMIT');
+   const frames=cinemaCutFrames(seconds,{index:i,count:plan.cuts.length,tier:config.tier,asset:cut.asset});
+   const sec=frames/CINEMA_FPS;durations.push(frames);cues.push(elapsed);totalFrames+=frames;
+   elapsed=totalFrames/CINEMA_FPS;
+   if(totalFrames>CINEMA_MAX_SECONDS*CINEMA_FPS)fail('CINEMA_DURATION_LIMIT');
    const scene=suggest(cut,i);
    const visualCut={...cut,caption:cut.caption.replace(/[\r\n]+/g,'')};
    const settings={...config,scene,frames,width,height,seed:parseInt(digest([visualCut.caption,i]).slice(0,7),16)};
@@ -146,7 +157,7 @@ export class Cinema {
    if(outro)settings.outro=true;
    if(settings.style==='auto')settings.style=['ice','nova','jade','ember','ice','noir'][i%6];
    if(settings.camera==='auto')settings.camera=['sweep','orbit','dive'][i%3];
-   const dir=path.join(cache,digest(['2.0.0-9',visualCut,settings,key,digest(bytes.toString('base64')),plan.title,i]));
+   const dir=path.join(cache,digest(['2.0.4-1',visualCut,settings,key,digest(bytes.toString('base64')),plan.title,i]));
    await mkdir(dir,{recursive:true});
    const file=path.join(dir,'cut-type4-'+digest(cut.caption).slice(0,12)+'.mp4');
    if(!(await exists(file))){
