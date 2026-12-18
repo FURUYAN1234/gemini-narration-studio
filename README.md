@@ -34,7 +34,7 @@ Start an app explainer with the official app name on a title screen and in the f
 
 [![Download the Windows local app ZIP / Windows用ローカルアプリZIPをダウンロード](docs/assets/local-download-banner.png)](https://github.com/FURUYAN1234/gemini-narration-studio/archive/refs/heads/main.zip)
 
-**Local app ZIP / ローカルアプリZIP:** Download and extract the entire ZIP, then double-click `start_narration_studio.bat` on Windows. Windows 10/11 x64, internet access and your own Gemini API key are required. The launcher prepares missing Node.js/npm. Internet access and the selected provider's API key are required for AI API features; API charges are separate. / ZIP全体をダウンロードしてすべて展開し、Windowsで `start_narration_studio.bat` をダブルクリックします。Windows 10/11 x64・Gemini APIキー。AIのAPI機能にはインターネット接続と利用する事業者のAPIキーが必要で、API利用料金は別途かかります。
+**Local app ZIP / ローカルアプリZIP:** Download and extract the entire ZIP, then double-click `start_narration_studio.bat` on Windows. Use Windows 10/11 x64. Choose Gemini or OpenAI for AI narration. The launcher prepares missing Node.js/npm. Internet access and the selected provider's API key are required for AI API features; API charges are separate. / ZIP全体をダウンロードしてすべて展開し、Windowsで `start_narration_studio.bat` をダブルクリックします。Windows 10/11 x64に対応します。AIナレーションにはGeminiまたはOpenAIを選べます。AIのAPI機能にはインターネット接続と利用する事業者のAPIキーが必要で、API利用料金は別途かかります。
 
 The public website is an installation guide. Run the batch file on your PC to create narration and videos. / 公開サイトは導入案内です。ナレーション・動画の制作はPC上でバッチを起動して行います。
 
