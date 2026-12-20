@@ -1,4 +1,4 @@
 interface:
   display_name: "ナレーション動画・アプリ紹介"
   short_description: "GeminiとOpenAIを切り替え、実画面やBlenderで紹介動画を制作"
-  default_prompt: "ナレーション動画メーカーで、新規かつ指定がない場合はOpenAIの超絶モードを使い、指定したデモ画面を録画し、見せ場のカットと字幕を組み立てて、確認用MP4を書き出してください。"
+  default_prompt: "$narrated-video-production で実際の操作を録画し、字幕付きの紹介動画を制作してください。新規制作の既定は映像が超絶モード、音声がGemini TTS、BGMがACE-Stepです。各指定を個別に確認し、完成MP4を通して再生してください。"
