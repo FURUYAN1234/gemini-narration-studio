@@ -6,9 +6,9 @@ Operation guide / 操作ガイド: Open the PDF to review the application workfl
 
 Read both Japanese A4 guides from the app header or the public installation page. / 日本語A4の操作・API設定ガイドは、アプリ上部と公開導入ページから別タブで開けます。
 
-# Narrated Video Maker / ナレーション動画メーカー v2.0.4
+# Narrated Video Maker / ナレーション動画メーカー v2.0.5
 
-[Release notes / 更新内容](docs/releases/v2.0.4.md) · [OpenAI production PDF / OpenAI制作マニュアル（PDF）](docs/narration-openai-guide.pdf)
+[Release notes / 更新内容](docs/releases/v2.0.5.md) · [OpenAI production PDF / OpenAI制作マニュアル（PDF）](docs/narration-openai-guide.pdf)
 
 ## Cinema modes, narration and music / 映像モード・ナレーション・伴奏
 
@@ -272,6 +272,13 @@ An empty setup disables workflow pause as well. Once the production has content,
 - [GitHub](https://github.com/FURUYAN1234/clip-drop) · [note](https://note.com/happy_duck780/n/n8a38199a75db)
 
 ## 更新履歴 / Changelog
+
+### v2.0.5 (2026-12-21)
+
+- New Cinema projects use Gemini TTS with Kore and ACE-Step music by default, including Ultimate Spectacle. Select the voice and music independently of the visual mode. / 映像スタジオの新規制作では、超絶スペクタクルを含む全モードでGemini TTSのKoreとACE-Stepの伴奏を初期設定にしました。映像モードと別に声と音楽を選べます。
+- Choose a registered ACE-Step track or compose locally with ComfyUI. If the service is busy or unavailable, the app reports the problem and keeps your selection. / 登録済みのACE-Stepの曲を選ぶか、PCのComfyUIで自動作曲できます。接続できないときや処理中のときは、別の曲に切り替えずに状況を表示します。
+- The Cinema renderer now joins adjacent shots without fading each one to black. The bundled skill explains how to check the source footage, pronunciation, captions and music across cuts. / 映像スタジオで各カットの前後に入っていた一律の暗転を外しました。同梱スキルに、作例と原稿の対応、発音、字幕、切り替え時の音楽の確認手順を追加しました。
+- The Windows launcher now runs setup in the app folder even on UNC paths. / Windowsで共有フォルダーから起動した場合も、アプリのフォルダーで初期設定を実行します。
 
 ### v2.0.4 (2026-12-18)
 
