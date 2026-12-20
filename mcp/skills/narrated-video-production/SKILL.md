@@ -24,17 +24,17 @@ description: ナレーション動画メーカーで日本語の解説動画・�
 
 1. Gemini TTS で題名と各カットの確定した読みを合成し、出力された音声の長さに合わせて実演、字幕の切替、語尾の余韻を決める。音声と字幕は同じカット番号で管理する。
 2. ACE-Step の接続とモデルを確認し、説明に合うインスト曲を作る。採用した曲の生成記録と音声ファイルを対応付け、声を邪魔しない音量で、章のつなぎと曲の終止を整える。
-3. 映像スタジオの通常の render は OpenAI 音声を生成する。内蔵 BGM の有効化だけでは ACE-Step の曲は入らない。既定の組み合わせでは不要な音声を発注せず、実写録画や超絶の映像素材を Gemini 音声と ACE-Step の曲に合わせて編集する。再編集では旧解説と旧BGMを外し、作例そのものの声・歌・効果音は、必要な区間で原音を維持する。作例を聴かせる間は解説やBGMを重ねず、切替前後で二重再生や音切れがないか確認する。
+3. 実行先の studio_cinema の仕様を確認する。musicSource に対応する版では、supplier が gemini、speechModel が Gemini TTS、voice が選んだ声、bgm が true、musicSource が ace-step であることを確認する。musicAsset に登録済みの ACE-Step 音源を指定する場合は、生成記録とファイルの SHA-256 を照合する。空欄ならこのPCの ComfyUI で作曲するため、実行前に接続・空き・許可を確認する。旧版の OpenAI 専用 render には Gemini の台本を送らず、既存の映像と指定音声・伴奏を組み合わせる。再編集では旧解説と旧BGMを外し、作例そのものの声・歌・効果音は、必要な区間で原音を維持する。作例を聴かせる間は解説やBGMを重ねず、切替前後で二重再生や音切れがないか確認する。
 4. 書き出し前に全カットの映像設定、使用した音声と曲のファイル、生成記録を照合する。接続不能や不一致の際は代替音声、Windows の仮音声、内蔵曲に切り替えず、素材を保全して該当工程を復旧する。完成 MP4 を通して聴き、全区間の声・字幕の一致、二重発声、曲の聞こえ方、終端を確認する。
 
-### OpenAI の機能を MCP から操作する
+### 映像スタジオを MCP から操作する
 
-以下は個別機能の操作例。音声付きの render と remix は、該当する音声の使用が指定された場合に限る。
+Gemini では台本を直接指定する。OpenAI の絵コンテや検査は明示的に選んだ場合に限る。
 
 1. `studio_project` で supplier、keyConfigured、projectId、revision、productionRevision、cinema.revision を確認する。ツール一覧に `studio_cinema` がなければ旧版への接続を疑う。以降は前の3つの制作識別値と、version に cinema.revision を渡す。保存・生成後は最新値を取得し直す。
-2. `studio_cinema` の op は catalog（対応モデル）、detect（Blender）、save（編集保存）、plan（AI絵コンテ）、rehearse（Windowsの仮音声試写）、render（OpenAI音声付き動画）、remix（同じ音声を保存済みのまま再演出）、status、cancel。plan、render、rehearse は依頼範囲と送信・費用を照合して consent を true にする。rehearse は無課金の動作確認専用で本番音声の検証には数えない。
-3. 例として plan に `{"title":"星の誕生","brief":"約20秒、一般向け","options":{"mode":"ultimate","model":"gpt-6.3-astra","bgm":true},"cuts":[]}` を渡し op=plan。手動時は直接 cuts を指定する。カットは caption（字幕）、speech（読み）、headline、scene、mode、asset、note。scene は auto/orbit/wave/prism/city/vortex/burst/grid/code/process/source。asset は studio_project の登録済み素材IDを使う。先頭captionはtitleと同一、本文を最低1カット用意する。本文captionの改行は意味のまとまりごとの切替に使える。視聴で字幕の文節、読みやすさ、発話とのずれを確認する。台詞ごとに「画面で何が分かるか」を決め、音の比較はwave、コードと3Dの組み立てはcode、試行と進捗はprocessを使える。題材固有の画面や素材には登録素材を割り当てる。代表画像で構図、背景、動きが同じカットの連続を見直す。
-4. status の running が false になるまで同じIDを照合。戻った台本・読み・背景・設定を点検してから、OpenAI 音声を明示指定した場合に完全な plan を op=render で送る。失敗時に有料操作を重ねない。エラー、result.preview、音声モデルと声、検査結果、実際のMP4とBGMを確認する。再生先は制作画面と同じオリジンの `/api/cinema-video?id=<result.id>`。仮音声と本番、前回の動画と現在の編集、機械検査と実視聴を区別する。
+2. `studio_cinema` の op は catalog（OpenAIの対応モデル）、detect（Blender）、save（編集保存）、plan（AI絵コンテ）、rehearse（Windowsの仮音声試写）、render（選択中の音声で動画を作成）、remix（同じ音声を保存済みのまま再演出）、status、cancel。plan、render、rehearse は依頼範囲と送信・費用を照合して consent を true にする。rehearse は無課金の動作確認専用で本番音声の検証には数えない。
+3. Gemini の例では `{"title":"星の誕生","options":{"mode":"ultimate","speechModel":"gemini-3.8-flash-tts","voice":"Kore","musicSource":"ace-step","bgm":true},"cuts":[{"caption":"星の誕生","speech":"ほしのたんじょう。"},{"caption":"星はガスやちりの雲から生まれます。","speech":"ほしはがすやちりのくもからうまれます。"}]}` を op=save で保存する。op=plan は OpenAI の絵コンテを選んだ場合に使う。カットは caption（字幕）、speech（読み）、headline、scene、mode、asset、note。scene は auto/orbit/wave/prism/city/vortex/burst/grid/code/process/source。asset は studio_project の登録済み素材IDを使う。先頭captionはtitleと同一、本文を最低1カット用意する。本文captionの改行は意味のまとまりごとの切替に使える。視聴で字幕の文節、読みやすさ、発話とのずれを確認する。台詞ごとに「画面で何が分かるか」を決め、音の比較はwave、コードと3Dの組み立てはcode、試行と進捗はprocessを使える。題材固有の画面や素材には登録素材を割り当てる。代表画像で構図、背景、動きが同じカットの連続を見直す。
+4. status の running が false になるまで同じIDを照合。戻った台本・読み・背景・設定を点検してから、接続先と音声モデル・声の一致を確認して完全な plan を op=render で送る。失敗時に有料操作を重ねない。エラー、result.preview、音声モデルと声、検査結果、実際のMP4とBGMを確認する。再生先は制作画面と同じオリジンの `/api/cinema-video?id=<result.id>`。仮音声と本番、前回の動画と現在の編集、機械検査と実視聴を区別する。
 
 ## 紹介動画
 
@@ -96,7 +96,7 @@ description: ナレーション動画メーカーで日本語の解説動画・�
 ## 再生成と納品前の確認
 
 - 読み上げの各区間を、元の音声と合成後の動画で聞き比べる。特に語頭の一音、似た音の専門用語、語尾を字幕と突き合わせる。元音声が正しければ編集点や音量を修正する。誤読なら表示表記を保って発音用原稿を調整し、同じ声で必要な区間を作り直す。前後とつなげて聞き、音楽・効果音が声を覆わないようにする。
-- OpenAI映像スタジオは1回の書き出しが600秒まで。余韻や間も含めて生成前に見積もる。上限に近いときは既存音声の実尺も確認し、必要なら話の切れ目で章に分ける。1本にまとめる場合は結合する手段を先に確保する。各章の題字や読み出しの重複、字幕のずれ、音楽の途切れを結合後に確認し、最後の発話と楽曲の終わりまで残す。
+- 映像スタジオは1回の書き出しが600秒まで。余韻や間も含めて生成前に見積もる。上限に近いときは既存音声の実尺も確認し、必要なら話の切れ目で章に分ける。1本にまとめる場合は結合する手段を先に確保する。各章の題字や読み出しの重複、字幕のずれ、音楽の途切れを結合後に確認し、最後の発話と楽曲の終わりまで残す。
 
 - 試写では各カットの途中と切り替えの前後を再生し、読み上げと字幕・画面変化の同期、操作結果の表示時間を確認する。問題の時刻と修正対象を記録する。修正範囲を分けられる場合は採用済みの音声と録画を保ち、差し替えた箇所の前後も再生する。
 - 読みが難しい固有名詞・数字・単位は、表示字幕と実際の読みを対にして確認する。原稿や発音の変更後は現在のプロジェクトの `revision` と `productionRevision` を読み直し、古い音声や聴取結果を新版に流用できるかは、アプリが返す現在の状態で判断する。

@@ -242,6 +242,13 @@ export class NarrationSession {
   get #key(){return this.#keys[this.supplier]}
   containsCredential(value){const s=JSON.stringify(value);return !!(this.#keys.openai&&this.#keys.openai.contains(s)||this.#keys.gemini&&s.includes(this.#keys.gemini))}
   get openAI(){return this.#keys.openai}
+  async cinemaSpeech(transcript,config,signal){
+    const selected=settings(config);
+    const supplier=MODELS.includes(selected.model)?'gemini':'openai';
+    if(supplier!==this.supplier)fail('VOICE_PROVIDER_MISMATCH');
+    if(!this.#key)fail('API_KEY_REQUIRED');
+    return this.#provider({key:this.#key,text:transcript,settings:selected,signal});
+  }
   get voices(){return this.supplier==='openai'?NARRATORS:VOICES}
   async selectSupplier(name){
     this.#idle();if(!['gemini','openai'].includes(name))fail('INVALID_PROVIDER');

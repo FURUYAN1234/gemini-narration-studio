@@ -10,9 +10,13 @@ Read both Japanese A4 guides from the app header or the public installation page
 
 [Release notes / 更新内容](docs/releases/v2.0.4.md) · [OpenAI production PDF / OpenAI制作マニュアル（PDF）](docs/narration-openai-guide.pdf)
 
-## OpenAI and Blender / OpenAIとBlenderで作る
+## Cinema modes, narration and music / 映像モード・ナレーション・伴奏
 
-OpenAI starts with GPT-6.3 Astra as the planning model. Use the model menu after connecting to see the compatible models available to the account. The voice and image settings are separate. / 台本・演出の初期モデルはGPT-6.3 Astraです。接続後のメニューにはそのアカウントで利用できる対応モデルが表示されます。声と画像のモデルは別に選びます。
+New cinema projects use Gemini TTS for narration and ACE-Step for music. This also applies to Ultimate Spectacle. Select an existing ACE-Step track or leave the track selector on automatic composition to use ComfyUI on this PC at `127.0.0.1:8188`. Automatic composition requires the ACE-Step 1.5 Turbo checkpoint `ace_step_1.5_turbo_aio.safetensors`. If the service is busy or unavailable, the app stops without substituting other music. Cuts switch directly. Only the last cut fades out.
+
+新規の映像制作では、超絶スペクタクルを含む全モードで、ナレーションにGemini TTS、伴奏にACE-Stepを使います。「ACE-Stepの曲」で登録済みの曲を選ぶか、「自動作曲（ComfyUI）」を選びます。自動作曲にはこのPCのComfyUI（127.0.0.1のポート8188）と `ace_step_1.5_turbo_aio.safetensors` が必要です。作曲先が使用中または未接続のときは、ほかの音源に切り替えずに止まります。カットは直接切り替え、最後だけフェードアウトします。
+
+OpenAI starts with GPT-6.3 Astra as the planning model. Use the model menu after connecting to see the compatible models available to the account. The voice and image settings are separate. / OpenAIを選んだ場合、台本・演出の初期モデルはGPT-6.3 Astraです。接続後のメニューにはそのアカウントで利用できる対応モデルが表示されます。声と画像のモデルは別に選びます。
 
 | Mode / モード | Typical use / 設定 |
 | --- | --- |
@@ -22,9 +26,9 @@ OpenAI starts with GPT-6.3 Astra as the planning model. Use the model menu after
 | Hyper / ハイパー | Particles and impact effects / 粒子、衝撃エフェクト |
 | Ultimate Spectacle / 超絶スペクタクル | Simulated motion and optional inspection of speech and representative images / 物理演出、任意の音声・代表画像検査 |
 
-Blender 4.5 LTS for Windows x64 is used to render 3D backgrounds in Professional and higher modes. An existing compatible installation is detected. Otherwise, open the Blender setup button in the OpenAI studio, wait for download and verification, then check detection again. Standard scenes and uploaded background footage do not require Blender rendering. / プロフェッショナル以上で3D背景を描画するときはWindows x64用のBlender 4.5 LTSが必要です。対応するBlenderを検出できない場合はOpenAI映像スタジオの導入ボタンから取得と検証を行い、再検出します。スタンダードや持ち込み素材の背景はBlender描画を必要としません。
+Blender 4.5 LTS for Windows x64 is used to render 3D backgrounds in Professional and higher modes. An existing compatible installation is detected. Otherwise, open the Blender setup button in the cinema panel, wait for download and verification, then check detection again. Standard scenes and uploaded background footage do not require Blender rendering. / プロフェッショナル以上で3D背景を描画するときはWindows x64用のBlender 4.5 LTSが必要です。対応するBlenderを検出できない場合は映像スタジオの導入ボタンから取得と検証を行い、再検出します。スタンダードや持ち込み素材の背景はBlender描画を必要としません。
 
-Use the panel to edit the speaking text, captions, camera, and backgrounds. MCP can use the same project and plan through `studio_project` and `studio_cinema`. If the narration stays the same, the remix action can reuse the saved OpenAI voice. / 読み、字幕、カメラ、背景は手動パネルで調整できます。MCPでは `studio_project` と `studio_cinema` で同じ制作を扱えます。読みと声の設定が同じなら、前回のOpenAI音声で映像・音の演出を再調整できます。
+Use the panel to edit the speaking text, captions, camera, and backgrounds. MCP can use the same project and plan through `studio_project` and `studio_cinema`. Remix can reuse saved Gemini or OpenAI narration when the spoken text, model, voice and speaking instructions match. / 読み、字幕、カメラ、背景は手動パネルで調整できます。MCPでは `studio_project` と `studio_cinema` で同じ制作を扱えます。読み・モデル・声・声の演出が同じなら、前回のGeminiまたはOpenAIの音声で映像・音の演出を再調整できます。
 
 Start an app explainer with the official app name on a title screen and in the first spoken line. New productions enable the opening title by default. Set the title and its reading before generating the video. Existing projects can enable the same option under the script settings. / アプリ紹介では、冒頭に正式名を表示し、最初のナレーションで読み上げます。新規制作では「冒頭にタイトルと読み上げを入れる」が初期状態で有効です。動画を作る前に、タイトルとその読みを確定してください。手入力で作る場合もMCP経由で書き出す場合もこの設定を使います。保存済みの制作では台本の設定から有効にできます。短尺紹介フォームと `studio_render_promo` で読み上げ音声を使うときは、冒頭タイトル用と本文用の音声を分けます。 / The setting covers manual production and the MCP preview. For narrated short promos, provide a separate title-call audio file before the body narration.
 

@@ -1,3 +1,4 @@
+import {fileURLToPath} from 'node:url';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtemp,writeFile,readFile,rm} from 'node:fs/promises';
@@ -69,7 +70,7 @@ test('HTTP semantic inspection rejects unauthorized requests, uses one provider 
   const response=await post(input());assert.equal(response.status,200);assert.equal((await response.json()).verdict,'no_material_issue');assert.equal(calls,1);assert.equal(JSON.stringify(s.job),before);assert.equal(s.busy,false);
   const client=await requestStudioInspection(input(),{url:service.url,consent:true});assert.equal(client.verdict,'no_material_issue');assert.equal(calls,2);
   const file=path.join(d,'input.wav'),expected=path.join(d,'expected.txt'),report=path.join(d,'semantic.json');await writeFile(file,pcmWav(tone(),16000,1));await writeFile(expected,'こんにちは。');
-  const cli=new URL('../inspect-audio.mjs',import.meta.url);const executed=await promisify(execFile)(process.execPath,[cli.pathname.replace(/^\/(\w:)/,'$1'),'--audio',file,'--expected',expected,'--out',report,'--semantic','--allow-paid','--url',service.url]);
+  const cli=new URL('../inspect-audio.mjs',import.meta.url);const executed=await promisify(execFile)(process.execPath,[fileURLToPath(cli),'--audio',file,'--expected',expected,'--out',report,'--semantic','--allow-paid','--url',service.url]);
   assert.deepEqual(JSON.parse(executed.stdout).apiUi,{required:true,view:'result',report});
   assert.equal(JSON.parse(await readFile(report,'utf8')).semantic.verdict,'no_material_issue');assert.equal(calls,3);assert.equal(JSON.stringify(s.job),before);
   globalThis.fetch=async(url,options)=>{if(String(url).startsWith('https://generativelanguage.googleapis.com/')){calls++;return new Response(JSON.stringify({error:{message:'test-only-key'}}),{status:429});}return original(url,options);};
@@ -102,7 +103,7 @@ test('read-only inspection allows sealed projects but rejects stale session, mis
 test('CLI runs without API, preserves source/report and rejects paid mode without authorization',async t=>{
   const d=await folder(t),f=path.join(d,'audio.wav'),out=path.join(d,'report.json'),b=pcmWav(tone(),16000,1);await writeFile(f,b);
   const cli=new URL('../inspect-audio.mjs',import.meta.url),exec=promisify(execFile);
-  const args=[cli.pathname.replace(/^\/(\w:)/,'$1'),'--audio',f,'--out',out];
+  const args=[fileURLToPath(cli),'--audio',f,'--out',out];
   const executed=await exec(process.execPath,args);assert.deepEqual(JSON.parse(executed.stdout).apiUi,{required:false,view:'none'});const r=JSON.parse(await readFile(out,'utf8'));assert.equal(r.semantic.status,'not_run');assert.equal(r.source.sha256,sha(b));
   const saved=await readFile(out);await assert.rejects(exec(process.execPath,[...args,'--semantic','--allow-paid']),e=>e.stderr.includes('REPORT_ALREADY_EXISTS'));assert.deepEqual(await readFile(out),saved);
   await assert.rejects(exec(process.execPath,[...args,'--semantic']),e=>e.stderr.includes('INSPECTION_CONSENT_REQUIRED'));assert.equal(sha(await readFile(f)),sha(b));

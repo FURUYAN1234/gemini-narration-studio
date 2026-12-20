@@ -13,7 +13,8 @@ const fields=[
  ['quality','映像品質',{draft:'試写 540p',hd:'HD 720p',full:'フルHD 1080p',fine:'フルHD 高精細'},'full'],
  ['speechModel','音声モデル',names(speech)],['voice','ナレーター',names(voices)],['imageModel','共通編集の画像モデル',names(images)],
  ['instructions','声の演出','text','自然で明瞭な日本語。映画の予告編のように抑揚をつけ、落ち着いた速さで。'],
- ['bgm','BGM',true],['volume','BGM音量（%）',[0,100],36],['sfx','効果音',true],
+ ['bgm','BGM',true],['musicSource','伴奏',{'ace-step':'ACE-Step（ローカル）',builtin:'内蔵音源を使う'}],
+ ['musicAsset','ACE-Stepの曲',{'':'自動作曲（ComfyUI）'}],['volume','BGM音量（%）',[0,100],36],['sfx','効果音',true],
  ['style','配色',{auto:'カットごとに自動',nova:'パープル',ember:'アンバー',ice:'アイスブルー',jade:'ジェイド',noir:'ノワール'},null,1],
  ['intensity','動きの強さ（%）',[0,100],85,1],['typography','文字の動き',{auto:'自動',punch:'強く出す',glide:'滑り込む',still:'固定',trailer:'予告編風の大見出し'},null,1],
  ['saveBlend','編集用 .blend を保存',true,null,1],
@@ -40,7 +41,7 @@ const messages={
  WINDOWS_X64_REQUIRED:'自動導入は Windows x64 で利用できます。',
  CINEMA_ESTIMATED_DURATION_LIMIT:'台本と保存済み音声から見積もった尺が10分を超えています。カットを章ごとに分けてから作成してください。',
  CINEMA_DURATION_LIMIT:'実際の読み上げ時間を含む尺が10分を超えました。音声を再利用できる状態で保存しました。カットを章ごとに分けてください。',
- NO_OPENAI_TAKE:'再利用できるOpenAI音声付き動画がありません。',VOICE_CACHE_INCOMPLETE:'読みや音声設定が前回と異なるカットがあります。前回と同じ読みに戻すか、OpenAIで音声を作成してください。',API_KEY_REQUIRED:'上の欄でOpenAIのキーを登録してください。',PROVIDER_MODEL_NOT_FOUND:'指定モデルを利用できません。モデル一覧を更新し、使用するモデルを選んでください。',INVALID_CINEMA_SETTINGS:'空の字幕や読み、設定の範囲をご確認ください。',TITLE_CALL_REQUIRED:'最初の字幕を正式タイトルに合わせ、本文を1カット以上追加してください。',BLENDER_REQUIRED:'Blenderをセットアップしてください。',BUSY:'処理中です。完了してから操作してください。',STALE_REVISION:'別の画面で変更されています。手元の編集を控えてから再読込してください。',ASSET_NOT_FOUND:'登録素材を選ぶか、別の背景を選んでください。'};
+ ACE_BUSY:'ComfyUIは処理中です。既存の生成が終わるまで新しい曲を送信しません。',ACE_CACHE_REQUIRED:'登録した伴奏か、前回の自動作曲を使ってください。',ACE_UNAVAILABLE:'このPCのComfyUI（8188）に接続できません。ACE-Stepの曲を登録して選ぶこともできます。',VOICE_PROVIDER_MISMATCH:'選んだ音声と接続中のAIが異なります。音声モデルとナレーターを確認してください。',NO_VOICE_TAKE:'再利用できる音声付き動画がありません。',VOICE_CACHE_INCOMPLETE:'読みや音声設定が前回と異なるカットがあります。前回と同じ読みに戻すか、選択した声で音声を作成してください。',API_KEY_REQUIRED:'選択した音声の接続状態を確認してください。',PROVIDER_MODEL_NOT_FOUND:'指定モデルを利用できません。モデル一覧を更新し、使用するモデルを選んでください。',INVALID_CINEMA_SETTINGS:'空の字幕や読み、設定の範囲をご確認ください。',TITLE_CALL_REQUIRED:'最初の字幕を正式タイトルに合わせ、本文を1カット以上追加してください。',BLENDER_REQUIRED:'Blenderをセットアップしてください。',BUSY:'処理中です。完了してから操作してください。',STALE_REVISION:'別の画面で変更されています。手元の編集を控えてから再読込してください。',ASSET_NOT_FOUND:'登録素材を選ぶか、別の背景を選んでください。'};
 function control([k,name,type,def,level=0]){
  const body=typeof type==='boolean'?'<input type="checkbox" '+(type?'checked':'')+'> '+name:name+(type==='text'?'<textarea rows="2" maxlength="350">'+def+'</textarea>':Array.isArray(type)?'<input type="number" required min="'+type[0]+'" max="'+type[1]+'" value="'+def+'">':'<select>'+options(type)+'</select>');
  return '<label data-tier="'+level+'" class="'+(type==='text'?'wide':typeof type==='boolean'?'toggle':'')+'">'+body.replace(/<(input|textarea|select)/,'<$1 id="film-'+k+'"')+'</label>';
@@ -57,7 +58,7 @@ export function initCinema({api,get,render,message,dirty}){
  }
  const helpText=(str,a)=>a?str.replace(/カットの尺も添えてLyriaで1回作曲します|タイトルとカットの尺をLyriaにも送り、曲を1回作ります/g,'端末で作曲します').replace(/Gemini 3\.5 Flash/g,'選択中のOpenAIモデル').replace(/Gemini|Google/g,'OpenAI'):str;
  let edited=false,rev,project,catalog,detected,seenKey=false,active=false,busy=false,previousId;
- root.innerHTML='<div class="film-title"><h2>OpenAI 映像スタジオ</h2><span>30 FPS　/　16 : 9</span></div>'+
+ root.innerHTML='<div class="film-title"><h2>映像スタジオ</h2><span>30 FPS　/　16 : 9</span></div>'+
  '<fieldset id="film-controls"><div class="film-grid">'+fields.map(control).join('')+'</div>'+
  '<div class="film-actions"><button class="secondary" id="film-catalog">利用モデルを更新</button><span id="film-catalog-info"></span></div>'+
  '<div class="film-actions" id="film-blender"><strong id="film-engine">Blender を確認中</strong><button id="film-detect" class="secondary">再検出</button><button id="film-setup" hidden>Blender 4.5 を専用フォルダーに導入</button></div></fieldset><fieldset id="film-editor">'+
@@ -65,10 +66,10 @@ export function initCinema({api,get,render,message,dirty}){
  '<div class="film-actions"><button id="film-plan">AIで絵コンテを作る（API利用）</button><button class="secondary" id="film-import">下の採用台本を取り込む</button></div>'+
  '<p class="help">AI作成・取り込みで下のカットを置き換えます。手入力の場合はタイトルから始めてください。3Dのプリセットは抽象背景です。操作画面、実物、比較結果を説明するカットには、共通編集に登録した画像・動画を選んでください。素材は背景の設定に優先します。</p>'+
  '<div id="film-list"></div><div class="film-actions"><button id="film-add" class="secondary">＋ カット追加</button><button class="secondary" id="film-save">設定とカットを保存</button><span id="film-dirty"></span></div>'+
- '<p id="film-estimate"></p><p id="film-duration-guidance" class="help" role="status" hidden></p><p class="help">AI作成はタイトル・指示とモードを、動画作成は読みと声の指示をOpenAIに送信します。AI検査は字幕・音声・代表画像も送ります。AI合成音声を使用します。映像・BGMは端末で作成します。</p>'+
+ '<p id="film-estimate"></p><p id="film-duration-guidance" class="help" role="status" hidden></p><p class="help">本番の読みと声の指示は選択した音声の提供元に送ります。絵コンテ作成と追加のAI検査はOpenAI選択時に利用できます。自動作曲はこのPCのComfyUI（8188）でACE-Stepを使います。登録済みの曲を選べば再生成しません。</p>'+
  '<div class="film-actions"><button id="film-render">ナレーション動画を作る（API利用）</button><button class="secondary" id="film-remix" hidden>前回の音声で演出を再調整</button><button class="secondary" id="film-rehearse">仮ナレーションで試写（Windows・APIなし）</button></div></fieldset>'+
  '<div id="film-status"><div class="film-actions"><button class="secondary" id="film-cancel" hidden>処理を中止</button><span id="film-phase" role="status"></span></div><progress id="film-progress" aria-labelledby="film-phase" max="100" hidden></progress><div id="film-transfer" hidden></div></div><p id="film-warning" role="alert"></p>'+
- '<div id="film-result" hidden><h3 id="film-caption"></h3><video id="film-preview" controls playsinline preload="metadata"></video><div class="film-actions"><a id="film-link">動画を開く</a><a id="film-download">MP4を保存</a></div><p id="film-review"></p></div>';
+ '<div id="film-result" hidden><h3 id="film-caption"></h3><video id="film-preview" controls playsinline preload="metadata"></video><div class="film-actions"><a id="film-link">動画を開く</a><a id="film-download">MP4を保存</a></div><p id="film-review-result"></p></div>';
  const f=k=>$('film-'+k),set=(node,v)=>{if(node.type==='checkbox')node.checked=v;else node.value=v??''};
  const val=node=>node.type==='checkbox'?node.checked:node.type==='number'?node.valueAsNumber:node.value;
  function list(node,map,wanted){
@@ -94,27 +95,41 @@ export function initCinema({api,get,render,message,dirty}){
  const cuts=()=>Array.from(f('list').children,card=>Object.fromEntries(Array.from(card.querySelectorAll('[data-k]'),n=>[n.dataset.k,n.value])));
  function plan(){
   const o=Object.fromEntries(fields.map(([k])=>[k,val(f(k))]));
+  if(!active)o.review=false;
+  if(o.musicSource!=='ace-step')o.musicAsset='';
+  f('musicAsset').disabled=!o.bgm||o.musicSource!=='ace-step';
   if(!o.imageModel||catalog&&!catalog.images.includes(o.imageModel))delete o.imageModel;
   return {title:f('title').value.trim(),brief:f('brief').value,options:o,cuts:cuts()};
  }
  function display(){
   const p=plan(),o=p.options,tier=Object.keys(modes).indexOf(o.mode);
-  for(const n of root.querySelectorAll('[data-tier]'))n.hidden=+n.dataset.tier>tier;
+  for(const n of root.querySelectorAll('[data-tier]'))n.hidden=+n.dataset.tier>tier||(!active&&!!n.querySelector('#film-model,#film-imageModel,#film-review'));
   const advanced=p.cuts.length?p.cuts.some(c=>!c.asset&&(c.mode==='inherit'?tier:c.mode!=='standard')):tier>0;
   f('blender').hidden=!advanced;
   Array.from(f('list').children).forEach((e,i)=>{e.querySelector('strong').textContent=i?'CUT '+String(i+1).padStart(2,'0'):'01　タイトル';});
   f('dirty').textContent=edited?'未保存の変更があります':rev&&get().cinema.plan?'保存済み':'';
   const {duration,frames,audioSeconds}=cinemaTiming(p);
-  f('estimate').textContent='目安　約'+duration+'秒 ／ '+frames+'フレーム ／ 音声出力 約 $'+estimatedCinemaAudioUSD(audioSeconds,o.speechModel).toFixed(3)+'（入力・台本・画像・検査は別料金）';
+  f('estimate').textContent='目安　約'+duration+'秒 ／ '+frames+'フレーム'+(o.speechModel.startsWith('gemini-')?' ／ Gemini 音声の料金は利用量に応じて決まります':' ／ 音声出力 約 USD '+estimatedCinemaAudioUSD(audioSeconds,o.speechModel).toFixed(3)+'（入力・台本・画像・検査は別料金）');
   const guidance=f('duration-guidance');
   guidance.hidden=!p.cuts.length||duration<CINEMA_NEAR_LIMIT_SECONDS;
   guidance.textContent=guidance.hidden?'':'完成尺の上限は'+(CINEMA_MAX_SECONDS/60)+'分です。実際の発話速度により見積もりは変わります。上限に近い台本は章ごとに分けてください。';
+ }
+ function musicChoices(wanted){
+  const choices={'':'自動作曲（ComfyUI）'};
+  for(const a of get().production?.assets||[])if(/\.(mp3|wav)$/.test(a.file))choices[a.file]=a.name||a.file.slice(0,12);
+  list(f('musicAsset'),choices,wanted);
  }
  function fill(p){
   f('title').value=p?.title||'';f('brief').value=p?.brief||'';
   for(const [k,,type,d] of fields){
    const wanted=p?.options[k]??d??(typeof type==='boolean'?type:Object.keys(type)[0]);
-   if(['model','speechModel','imageModel'].includes(k))list(f(k),names(({model:catalog?.models,speechModel:catalog?.voices,imageModel:catalog?.images})[k]||Object.keys(type)),wanted);
+   if(k==='musicAsset')musicChoices(wanted);
+   else if(k==='speechModel'||k==='voice'){
+    const gem=get().cinema;
+    const choices=k==='voice'?(active?voices:gem.geminiVoices):(active?catalog?.voices||speech:gem.geminiModels);
+    list(f(k),names(choices),p?.options[k]??choices[0]);
+   }
+   else if(['model','imageModel'].includes(k))list(f(k),names(({model:catalog?.models,speechModel:catalog?.voices,imageModel:catalog?.images})[k]||Object.keys(type)),wanted);
    else set(f(k),wanted);
   }
   f('list').replaceChildren();for(const c of p?.cuts||[])add(c);
@@ -124,21 +139,23 @@ export function initCinema({api,get,render,message,dirty}){
  function sync(s){
   const a=s.supplier==='openai',c=s.cinema;
   supplier.value=s.supplier||'gemini';supplier.disabled=busy||s.busy||c?.running;
-  root.hidden=!a;
+  root.hidden=!c;
   if(project!==s.projectId){project=s.projectId;rev=null;edited=false;detected=false;previousId=null;seenKey=false;catalog=null;f('preview').removeAttribute('src');f('preview').load()}
   if(active!==a||(!rev&&a)){
    for(const [node,text] of hints)node.data=helpText(text,a);
    $('model').replaceChildren(...s.models.map(m=>new Option(m.startsWith('gpt')?m:m.includes('lite')?'Gemini 3.8 Flash-Lite TTS':'Gemini 3.8 Flash TTS',m)));
    $('model').value=s.settings.model;
    document.querySelector('label[for="api-key"]').textContent=(a?'OpenAI':'Gemini')+' APIキー';
-   active=a;
+   active=a;catalog=null;seenKey=false;if(!edited)rev=null;
   }
-  if(!a||!c){seenKey=false;return}
+  if(!c){seenKey=false;return}
+  for(const k of ['model','imageModel','review'])f(k).closest('label').hidden=!a||(+f(k).closest('label').dataset.tier>Object.keys(modes).indexOf(f('mode').value));
+  f('plan').hidden=f('catalog').hidden=f('catalog-info').hidden=!a;
   if(!s.keyConfigured){if(catalog){for(const [k,models] of [['model',[astra]],['speechModel',speech],['imageModel',images]])list(f(k),names(models),f(k).value)}catalog=null;seenKey=false;f('catalog-info').textContent='キー登録後に、このアカウントの対応モデルを取得します。'}
   if(!edited&&rev!==c.revision){rev=c.revision;fill(c.plan)}
   if(edited&&rev!==c.revision)warn(new Error('STALE_REVISION'));
   if(!detected&&!c.running){detected='checking';void act('detect')}
-  if(s.keyConfigured&&!seenKey&&!c.running&&!busy){seenKey=true;void act('catalog')}
+  if(a&&s.keyConfigured&&!seenKey&&!c.running&&!busy){seenKey=true;void act('catalog')}
   f('editor').disabled=f('controls').disabled=busy||c.running;f('cancel').hidden=!c.running;
   const setup=c.op==='setup',runningSetup=setup&&c.running;
   // Keep cancellation outside disabled fieldsets and beside the active operation.
@@ -162,11 +179,11 @@ export function initCinema({api,get,render,message,dirty}){
   f('result').hidden=!r;
   f('remix').hidden=!r||r.preview;
   if(r){
-   f('caption').textContent=(edited||c.revision!==r.signature?'前回の動画':'確認用動画')+(r.preview?'（仮音声・'+r.voice+'）':'（OpenAI音声）')+'　'+r.width+' × '+r.height+'　'+r.duration.toFixed(1)+' 秒';
+   f('caption').textContent=(edited||c.revision!==r.signature?'前回の動画':'確認用動画')+(r.preview?'（仮音声・'+r.voice+'）':'（'+r.speech+' / '+r.voice+'）')+'　'+r.width+' × '+r.height+'　'+r.duration.toFixed(1)+' 秒';
    if(r.id!==previousId){
     const url='/api/cinema-video?id='+r.id;previousId=r.id;
     f('preview').src=url;f('link').href=url;f('download').href=url+'&download=1';
-    f('review').textContent=r.review?.error?'AI検査を完了できませんでした。'+(r.review.code?'（'+r.review.code+'）':''):r.review?[r.review.summary,...r.review.issues].join(' / '):'';
+    f('review-result').textContent=r.review?.error?'AI検査を完了できませんでした。'+(r.review.code?'（'+r.review.code+'）':''):r.review?[r.review.summary,...r.review.issues].join(' / '):'';
    }
   }
  }
@@ -193,7 +210,7 @@ export function initCinema({api,get,render,message,dirty}){
  }
  root.addEventListener('change',e=>{if(get().keyConfigured&&[f('model'),f('imageModel')].includes(e.target))void act('choose')});
  root.addEventListener('input',()=>{edited=true;display()});
- root.addEventListener('focusin',e=>{if(e.target.dataset.k==='asset')assets(e.target,e.target.value)});
+ root.addEventListener('focusin',e=>{if(e.target===f('musicAsset'))musicChoices(e.target.value);if(e.target.dataset.k==='asset')assets(e.target,e.target.value)});
  root.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   const op=b.id.slice(5),card=b.closest('.film-shot');

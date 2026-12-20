@@ -16,7 +16,8 @@ test('illustrated cuts reserve their own title zones and keep a full-width subti
  const cover=graphics({asset:'cover.png'},title,5,{},0);
  assert.ok(cover.includes(title));
  assert.doesNotMatch(cover,/AI NARRATION|LOCAL VOICE/);
- assert.match(graphics({},title,5,{},0),/AI NARRATION/);
+ assert.match(graphics({},title,5,{},0),/AI NARRATION.*GEMINI/);
+ assert.match(graphics({},title,5,{speechModel:SPEECH[0]},0),/AI NARRATION.*OPENAI/);
  assert.doesNotMatch(graphics({asset:'guide.png',caption:text},title,5,{},1),/pos\(93,69\)/);
 });
 
@@ -65,14 +66,14 @@ test('model list filters incompatible endpoints and never substitutes an unavail
 });
 test('studio plan validation, stale edit, no key, setup consent and persistence',async t=>{
  const {c,session,outputDir}=await fixture(t);
- await assert.rejects(c.action({op:'detect'}),/OPENAI_REQUIRED/);await session.selectSupplier('openai');
+ await assert.rejects(c.action({op:'catalog'}),/OPENAI_REQUIRED/);
  const base={version:c.info().revision,plan:sample};
  await assert.rejects(c.action({...base,op:'setup',consent:true},true),/SETUP_REQUIRES_CLICK/);
  const next=await c.action({...base,op:'save'},true);
  await assert.rejects(c.action({...base,op:'save'}),/STALE_REVISION/);
  await assert.rejects(c.action({op:'render',version:next.revision,plan:sample,consent:true}),/API_KEY_REQUIRED/);
  await assert.rejects(c.action({op:'rehearse',version:next.revision,plan:sample}),/CONSENT_REQUIRED/);
- await assert.rejects(c.action({op:'remix',version:next.revision,plan:sample,consent:true}),/NO_OPENAI_TAKE/);
+ await assert.rejects(c.action({op:'remix',version:next.revision,plan:sample,consent:true}),/NO_VOICE_TAKE/);
  assert.equal((await new Cinema(session,{}).open()).info().revision,next.revision);
  assert.equal(JSON.parse(await readFile(path.join(outputDir,'cinema','project.json'))).plan.title,'星');
 });

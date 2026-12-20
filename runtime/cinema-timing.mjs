@@ -4,6 +4,7 @@ export const CINEMA_NEAR_LIMIT_SECONDS=540;
 
 export function estimatedCinemaAudioUSD(audioSeconds,speechModel){
  // Realtime assistant audio accrues one token every 50 ms ($20/1M).
+ if(speechModel?.startsWith('gemini-'))return null;
  return speechModel==='gpt-4o-mini-tts'?audioSeconds*.015/60:audioSeconds*20*20/1e6;
 }
 

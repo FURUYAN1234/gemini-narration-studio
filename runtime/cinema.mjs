@@ -5,7 +5,8 @@ import {mkdir,readFile,writeFile,stat,rename,copyFile,readdir} from 'node:fs/pro
 import {atomicWrite} from './atomic-write.mjs';
 import {hyperframesInstallation} from './hyperframes-runtime.mjs';
 import {findBlender,renderStage,run,setupBlender} from './blender.mjs';
-import {wavInfo} from './core.mjs';
+import {prepareAce} from './ace-step.mjs';
+import {MODELS,VOICES,wavInfo} from './core.mjs';
 import {readPlan,estimate,resolveCut,OPTIONS} from './cinema-options.mjs';
 import {graphics} from './cinema-type.mjs';
 import {CINEMA_FPS,CINEMA_MAX_SECONDS,cinemaCutFrames,cinemaTiming} from './cinema-timing.mjs';
@@ -41,7 +42,7 @@ export class Cinema {
   return this;
  }
  movie(){return path.join(this.dir,this.result.id,'movie.mp4')}
- info(){return {...this.state,revision:digest(this.plan||null),plan:this.plan,estimate:this.plan?estimate(this.plan):null,result:this.result||null,blender:this.blender?.version||null}}
+ info(){return {...this.state,geminiModels:MODELS,geminiVoices:VOICES,revision:digest(this.plan||null),plan:this.plan,estimate:this.plan?estimate(this.plan):null,result:this.result||null,blender:this.blender?.version||null}}
  cancel(){this.controller?.abort()}
  async save(plan){
   await mkdir(this.dir,{recursive:true});
@@ -51,7 +52,7 @@ export class Cinema {
   if(op==='status')return this.info();
   if(op==='cancel'){this.cancel();return this.info()}
   if(this.state.running||this.locked)fail('BUSY');
-  if(this.session.supplier!=='openai')fail('OPENAI_REQUIRED');
+  if(['plan','choose','catalog'].includes(op)&&this.session.supplier!=='openai')fail('OPENAI_REQUIRED');
   const ai=this.session.openAI;
   if(op==='detect'){this.blender=await findBlender();return this.info()}
   if(version!==digest(this.plan||null))fail('STALE_REVISION');
@@ -65,23 +66,28 @@ export class Cinema {
     if(!['save','plan','render','rehearse','remix'].includes(op))fail('INVALID_CINEMA_ACTION');
     try{plan=readPlan(plan,video)}catch(e){fail(e.name==='ZodError'?'INVALID_CINEMA_SETTINGS':e.message)}
     if(reuseOnly){
-     if(!this.result||this.result.preview)fail('NO_OPENAI_TAKE');
+     if(!this.result||this.result.preview)fail('NO_VOICE_TAKE');
      for(const cut of plan.cuts)if(!await exists(path.join(this.dir,'cache',voiceKey(cut,plan.options)+'.wav')))fail('VOICE_CACHE_INCOMPLETE');
     }
     if(video){
      const cachedSeconds=preview?[]:await this.cachedSpeechSeconds(plan);
      if(cinemaTiming(plan,cachedSeconds).exceedsLimit)fail('CINEMA_ESTIMATED_DURATION_LIMIT');
     }
-    if(!preview&&!reuseOnly&&op!=='save'&&!ai)fail('API_KEY_REQUIRED');
+    if(op==='render'){
+     if(!this.session.status().keyConfigured)fail('API_KEY_REQUIRED');
+     if(MODELS.includes(plan.options.speechModel)!==(this.session.supplier==='gemini'))fail('VOICE_PROVIDER_MISMATCH');
+     if(plan.options.review&&plan.options.mode==='ultimate'&&this.session.supplier!=='openai')fail('OPENAI_REQUIRED');
+    }
+    if(op==='plan'&&!ai)fail('API_KEY_REQUIRED');
     if(op!=='save'&&consent!==true)fail('GENERATION_CONSENT_REQUIRED');
-    if(ai&&!preview&&!reuseOnly&&op!=='save')ai.choose(plan.options.model,plan.options.imageModel);
+    if(ai&&(op==='plan'||(op==='render'&&plan.options.review)))ai.choose(plan.options.model,plan.options.imageModel);
     if(video&&estimate(plan).advanced){
      this.blender=await findBlender();if(!this.blender)fail('BLENDER_REQUIRED');
     }
     if(video&&plan.cuts.some(c=>c.scene==='source'&&!c.asset))fail('ASSET_NOT_FOUND');
     if(video&&plan.cuts.some(c=>c.asset&&!this.production.status().assets.some(a=>a.file===c.asset)))fail('ASSET_NOT_FOUND');
     if(op!=='plan')await this.save(plan);
-    if(op==='save'){if(ai?.available.includes(plan.options.model))ai.choose(plan.options.model,ai.images.includes(plan.options.imageModel)?plan.options.imageModel:undefined);return this.info()}
+    if(op==='save'){if(this.session.supplier==='openai'&&ai?.available.includes(plan.options.model))ai.choose(plan.options.model,ai.images.includes(plan.options.imageModel)?plan.options.imageModel:undefined);return this.info()}
    }
    const id=randomUUID(),controller=new AbortController(),signal=controller.signal;
    this.controller=controller;this.mcp=viaMcp;
@@ -125,6 +131,12 @@ export class Cinema {
   const cache=path.join(this.dir,'cache'),out=path.join(this.dir,id);
   await mkdir(cache,{recursive:true});await mkdir(out,{recursive:true});
   const ff=(cwd,args)=>run(ffmpeg,['-nostdin','-hide_banner','-v','error','-y',...args],{cwd,signal});
+  const ace=options.bgm&&options.musicSource==='ace-step'
+   ?await prepareAce({production:this.production,options,cache,signal,report,localOnly:preview||reuseOnly,seconds:estimate(plan).duration}):null;
+  if(ace){
+   try{await ff(out,['-xerror','-i',ace.file,'-map','0:a:0','-f','null','-'])}
+   catch{signal.throwIfAborted();fail('ACE_AUDIO_INVALID')}
+  }
   const shots=[],durations=[],cues=[],blends=[];
   let elapsed=0,totalFrames=0,guideVoice;
   for(const [i,cut] of plan.cuts.entries()){
@@ -139,7 +151,7 @@ export class Cinema {
    else if(await exists(wav))bytes=await readFile(wav);
    else {
     if(reuseOnly)fail('VOICE_CACHE_INCOMPLETE');
-    bytes=await ai.speak(cut.speech,voice,signal);wavInfo(bytes);signal.throwIfAborted();
+    bytes=await this.session.cinemaSpeech(cut.speech,voice,signal);wavInfo(bytes);signal.throwIfAborted();
     await atomicWrite(wav,bytes);
    }
    const seconds=wavInfo(bytes).durationSeconds;
@@ -157,7 +169,7 @@ export class Cinema {
    if(outro)settings.outro=true;
    if(settings.style==='auto')settings.style=['ice','nova','jade','ember','ice','noir'][i%6];
    if(settings.camera==='auto')settings.camera=['sweep','orbit','dive'][i%3];
-   const dir=path.join(cache,digest(['2.0.4-1',visualCut,settings,key,digest(bytes.toString('base64')),plan.title,i]));
+   const dir=path.join(cache,digest(['continuous-3',visualCut,settings,key,digest(bytes.toString('base64')),plan.title,i]));
    await mkdir(dir,{recursive:true});
    const file=path.join(dir,'cut-type4-'+digest(cut.caption).slice(0,12)+'.mp4');
    if(!(await exists(file))){
@@ -178,8 +190,8 @@ export class Cinema {
     await writeFile(path.join(dir,'type.ass'),graphics(cut,plan.title,sec,{...config,preview,speechSeconds:seconds,narrationWav:bytes},i));
     const fadeDuration=outro?1.12:.13;
     const fade=Math.max(.01,sec-fadeDuration-(outro?.15:0));
-    const vf='fps=30,scale='+width+':'+height+':force_original_aspect_ratio=decrease,pad='+width+':'+height+':(ow-iw)/2:(oh-ih)/2,setsar=1,'+(i?'drawbox=x=0:y=ih*0.766:w=iw:h=ih*0.234:color=0x030615@0.42:t=fill,':'')+'ass=type.ass,fade=in:d=0.09,fade=out:st='+fade+':d='+fadeDuration+',format=yuv420p';
-    await ff(dir,[...visual,'-i',wav,'-map','0:v:0','-map','1:a:0','-vf',vf,'-af','aresample=48000,adelay=90:all=1,apad','-t',sec.toFixed(6),'-c:v','libx264','-crf','16','-preset','veryfast','-c:a','aac','-ar','48000','-ac','2','-b:a','192k','pending.mp4']);
+    const vf='fps=30,scale='+width+':'+height+':force_original_aspect_ratio=decrease,pad='+width+':'+height+':(ow-iw)/2:(oh-ih)/2,setsar=1,'+(i?'drawbox=x=0:y=ih*0.766:w=iw:h=ih*0.234:color=0x030615@0.42:t=fill,':'')+'ass=type.ass,'+(last?'fade=out:st='+fade+':d='+fadeDuration+',':'')+'format=yuv420p';
+    await ff(dir,[...visual,'-i',wav,'-map','0:v:0','-map','1:a:0','-vf',vf,'-af','aresample=48000,adelay=90:all=1,apad','-t',sec.toFixed(6),'-c:v','libx264','-threads','3','-crf','16','-preset','veryfast','-c:a','aac','-ar','48000','-ac','2','-b:a','192k','pending.mp4']);
     await rename(path.join(dir,'pending.mp4'),file);
    }
    if(config.saveBlend&&await exists(path.join(dir,'scene.blend'))){
@@ -189,9 +201,10 @@ export class Cinema {
   }
   report('BGM と効果音をミックスしています',91);
   await writeFile(path.join(out,'cuts.txt'),shots.join('\n')+'\n');
-  await writeFile(path.join(out,'music.wav'),score(elapsed+.05,{...options,fadeSeconds:1.3},cues));
-  await ff(out,['-f','concat','-safe','1','-i','cuts.txt','-i','music.wav','-filter_complex',
-   '[0:a]aresample=async=1:first_pts=0,volume=1.12[voice];[1:a]volume=0.46[bed];[voice][bed]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.92:latency=1[mix]',
+  await writeFile(path.join(out,'music.wav'),score(elapsed+.05,{...options,bgm:options.bgm&&!ace,fadeSeconds:1.3},cues));
+  const music=ace?'[2:a]aresample=48000,atrim=duration='+elapsed+',asetpts=PTS-STARTPTS,volume='+options.volume/100*0.38+',afade=t=out:st='+Math.max(0,elapsed-1.6)+':d=1.3[ace];[bed][ace]amix=inputs=2:duration=first:normalize=0[back];':'';
+  await ff(out,['-f','concat','-safe','1','-i','cuts.txt','-i','music.wav',...(ace?['-stream_loop','-1','-i',ace.file]:[]),'-filter_complex',
+   '[0:a]aresample=async=1:first_pts=0,volume=1.12[voice];[1:a]volume=0.46[bed];'+music+'[voice]'+(ace?'[back]':'[bed]')+'amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.92:latency=1[mix]',
    '-map','0:v','-map','[mix]','-t',elapsed.toFixed(6),'-c:v','copy','-c:a','aac','-b:a','192k','-movflags','+faststart','movie.mp4']);
   report('全フレームと音声を検査しています',95);
   const movie=path.join(out,'movie.mp4');
@@ -199,7 +212,7 @@ export class Cinema {
   const probe=JSON.parse(await run(ffprobe,['-v','error','-show_streams','-of','json',movie],{signal}));
   const v=probe.streams.find(s=>s.codec_type==='video'),a=probe.streams.find(s=>s.codec_type==='audio');
   if(v?.width!==width||v?.height!==height||!a||+v.nb_frames!==durations.reduce((x,y)=>x+y,0)||Math.abs(+a.duration-elapsed)>.15)fail('CINEMA_LENGTH_MISMATCH');
-  const result={id,width,height,frames:Number(v.nb_frames),duration:elapsed,blends,mode:options.mode,preview,model:preview?null:options.model,speech:preview?'windows-local':options.speechModel,voice:preview?guideVoice:options.voice,bgm:options.bgm,sfx:options.sfx,signature:digest(plan)};
+  const result={id,width,height,frames:Number(v.nb_frames),duration:elapsed,blends,mode:options.mode,preview,model:preview||!options.review?null:options.model,speech:preview?'windows-local':options.speechModel,voice:preview?guideVoice:options.voice,bgm:options.bgm,music:ace?.receipt??(options.bgm?'builtin':null),sfx:options.sfx,signature:digest(plan)};
   if(!preview&&!reuseOnly&&options.mode==='ultimate'&&options.review){
    report('音声とカットの代表画像を照合しています',98);
    try{

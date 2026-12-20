@@ -137,7 +137,7 @@ export function graphics(cut,title,sec,mode,no){
   put(0,end,1,face+motion+'\\fs'+fs+'\\1a&HFF&\\blur15\\bord16\\3a&H40&\\fad(100,160)',text.join('\\N'));
   put(0,end,2,face+motion+'\\fs'+fs+(trailer?'\\bord2\\shad2\\fad(65,170)':'\\bord1\\shad0\\fad(100,160)'),text.join('\\N'));
  }
- if(no===0&&!cut.asset)put(.09,sec,2,'\\pos(960,706)\\fs25\\fsp6\\bord0\\shad1\\fad(160,140)',mode.preview?'LOCAL VOICE   /   PREVIEW':'AI NARRATION   /   OPENAI');
+ if(no===0&&!cut.asset)put(.09,sec,2,'\\pos(960,706)\\fs25\\fsp6\\bord0\\shad1\\fad(160,140)',mode.preview?'LOCAL VOICE   /   PREVIEW':mode.speechModel?.startsWith('gpt-')?'AI NARRATION   /   OPENAI':'AI NARRATION   /   GEMINI');
  if(no>0){
   const pages=captionCards(cut.caption);
   const weights=pages.map(rows=>Math.max(1,width(rows.join('').replace(/[、。！？!?（）「」\s]/gu,''))));
