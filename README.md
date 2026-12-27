@@ -6,9 +6,9 @@ Operation guide / 操作ガイド: Open the PDF to review the application workfl
 
 Read both Japanese A4 guides from the app header or the public installation page. / 日本語A4の操作・API設定ガイドは、アプリ上部と公開導入ページから別タブで開けます。
 
-# Narrated Video Maker / ナレーション動画メーカー v2.0.5
+# Narrated Video Maker / ナレーション動画メーカー v2.0.6
 
-[Release notes / 更新内容](docs/releases/v2.0.5.md) · [OpenAI production PDF / OpenAI制作マニュアル（PDF）](docs/narration-openai-guide.pdf)
+[Release notes / 更新内容](docs/releases/v2.0.6.md) · [OpenAI production PDF / OpenAI制作マニュアル（PDF）](docs/narration-openai-guide.pdf)
 
 ## Cinema modes, narration and music / 映像モード・ナレーション・伴奏
 
@@ -185,18 +185,18 @@ Nano Banana 3 Standard output at 1K / 2K / 4K is USD 0.0336 / 0.0504 / 0.113 per
 
 AI drafting, missing-image creation, narration and BGM creation can incur separate provider fees. File replacement, local editing, bundled sample playback and rendering with prepared assets do not generate new provider content. Failed requests are not automatically retried. / AI台本作成、不足画像の作成、ナレーション、BGMの作成では外部API料金がかかる場合があります。画像の手動差し替え、ローカル編集、同梱サンプル再生、準備済み素材の動画描画は新規の生成APIを使いません。失敗時の自動再試行はありません。
 
-**Gemini API Standard rates / Gemini API標準料金（2026-11-27確認、USD）**
+**Gemini API Standard rates / Gemini API標準料金（2026-12-27確認、USD）**
 
 | Use / 用途 | Model / モデル | Input / 入力 | Output / 出力 |
 |---|---|---:|---:|
-| Script and direction / 台本・演出 | Gemini 3.5 Flash → 3.6 Flash | $0.75 / 1M tokens | $3.75 / 1M tokens |
+| Script and direction / 台本・演出 | Gemini Helium | $1.50 / 1M tokens | $7.50 / 1M tokens |
 | Narration / ナレーション | Gemini 3.8 Flash TTS | $0.50 / 1M text tokens | $9.00 / 1M audio tokens |
 | Narration / ナレーション | Gemini 3.8 Flash-Lite TTS | $0.50 / 1M text tokens | $6.00 / 1M audio tokens |
-| Images / 画像 | Gemini 3.1 Flash Image | $0.50 / 1M tokens | $60.00 / 1M image tokens (1K image ≈ $0.067) |
+| Images / 画像 | Nano Banana 3 | $1.50 / 1M tokens | $30.00 / 1M image tokens (2K image ≈ $0.0504) |
 | Music / 作曲 | Lyria 3.5 | — | $0.08 / song |
-| Optional audio review / 任意の音声検査 | Gemini 3.8 Flash | $0.75 / 1M tokens | $3.75 / 1M tokens |
+| Optional audio review / 任意の音声検査 | Gemini Helium | $1.50 / 1M tokens | $7.50 / 1M tokens |
 
-The shown Flash, Flash TTS and Flash-Lite TTS rates apply through December 31, 2026. The rates listed for these models double on January 1, 2027. / 表中の Flash・Flash TTS・Flash-Lite TTS の記載単価は2026年12月31日までで、2027年1月1日からその2倍になります。[Google AI Studio pricing / 公式料金表](https://aistudio.google.com/docs/pricing) · [Gemini 3.5 Flash routing / 3.5 Flashの転送先](https://aistudio.google.com/docs/models/gemini-3.5-flash)
+The shown Flash TTS and Flash-Lite TTS rates apply through December 31, 2026. The rates listed for these models double on January 1, 2027. / 表中の Flash TTS・Flash-Lite TTS の記載単価は2026年12月31日までで、2027年1月1日からその2倍になります。[Google AI Studio pricing / 公式料金表](https://aistudio.google.com/docs/pricing) · [Gemini Helium / モデル仕様](https://aistudio.google.com/docs/models/gemini-helium)
 
 The local video renderer uses Remotion 4.0.534. Its license depends on your organization and use; review [Remotion licensing](https://www.remotion.dev/docs/license) and [third-party notices](THIRD_PARTY_NOTICES.md). / PC上の動画描画にはRemotion 4.0.534を使います。組織や利用方法によりライセンス条件が異なるため、[Remotionの条件](https://www.remotion.dev/docs/license)と[第三者の表記](THIRD_PARTY_NOTICES.md)を確認してください。
 
@@ -272,6 +272,12 @@ An empty setup disables workflow pause as well. Once the production has content,
 - [GitHub](https://github.com/FURUYAN1234/clip-drop) · [note](https://note.com/happy_duck780/n/n8a38199a75db)
 
 ## 更新履歴 / Changelog
+
+### v2.0.6 (2026-12-27)
+
+Gemini now starts with **Gemini Helium** (`gemini-helium`) for script planning, direction, corrections and audio review. / Gemini利用時は台本作成、演出、修正、音声検査に **Gemini Helium**（`gemini-helium`）を最初に使います。
+
+[Standard pricing / 標準料金](https://aistudio.google.com/docs/pricing#gemini-helium) (2026-12-27) — USD per million tokens / 100万トークンあたりの米ドル単価。Input / 入力 $1.50 · Cached input / キャッシュ入力 $0.075 · Output including thinking / 思考を含む出力 $7.50.
 
 ### v2.0.5 (2026-12-21)
 

@@ -65,7 +65,7 @@ test('HTTP semantic inspection rejects unauthorized requests, uses one provider 
   assert.equal((await post(input(),{'X-Narration-Token':''})).status,403);
   let calls=0;const original=globalThis.fetch;
   t.after(()=>{globalThis.fetch=original;});
-  globalThis.fetch=async(url,options)=>{if(String(url).startsWith('https://generativelanguage.googleapis.com/')){calls++;assert.match(String(url),/gemini-3.8-flash:generateContent$/);const payload=JSON.parse(options.body);assert.equal(payload.contents[0].parts[0].inlineData.mimeType,'audio/wav');return new Response(JSON.stringify({candidates:[{finishReason:'STOP',content:{parts:[{text:JSON.stringify(result())}]}}]}));}return original(url,options);};
+  globalThis.fetch=async(url,options)=>{if(String(url).startsWith('https://generativelanguage.googleapis.com/')){calls++;assert.match(String(url),/gemini-helium:generateContent$/);const payload=JSON.parse(options.body);assert.equal(payload.contents[0].parts[0].inlineData.mimeType,'audio/wav');return new Response(JSON.stringify({candidates:[{finishReason:'STOP',content:{parts:[{text:JSON.stringify(result())}]}}]}));}return original(url,options);};
   const before=JSON.stringify(s.job);assert.equal((await post({...input(),consent:false})).status,409);assert.equal(calls,0);
   const response=await post(input());assert.equal(response.status,200);assert.equal((await response.json()).verdict,'no_material_issue');assert.equal(calls,1);assert.equal(JSON.stringify(s.job),before);assert.equal(s.busy,false);
   const client=await requestStudioInspection(input(),{url:service.url,consent:true});assert.equal(client.verdict,'no_material_issue');assert.equal(calls,2);

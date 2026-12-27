@@ -11,7 +11,7 @@ export function correctionRequest({rows,overall,cuts}){
 }
 export async function googleCorrections({request,rows,overall,cuts,images=[],signal,onProgress}){
  onProgress?.({phase:'修正内容を整理中',completed:0,total:1});
- const response=await request('models/gemini-3.5-flash:generateContent',correctionRequest({rows,overall,cuts})),candidate=response.candidates?.[0];
+ const response=await request('models/gemini-helium:generateContent',correctionRequest({rows,overall,cuts})),candidate=response.candidates?.[0];
  if(candidate?.finishReason!=='STOP')throw new Error('PROVIDER_INCOMPLETE_TEXT');
  let parsed;try{parsed=JSON.parse(candidate.content.parts.filter(p=>!p.thought&&typeof p.text==='string').map(p=>p.text).join(''));}catch{throw new Error('INVALID_CORRECTION_RESULT');}
  const edits=normalizeCorrectionResult(parsed,rows),imageEdits=edits.filter(e=>e.imagePrompt);let complete=0;

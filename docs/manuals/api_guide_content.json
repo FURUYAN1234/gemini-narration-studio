@@ -1,7 +1,7 @@
 {
   "app": "ナレーション動画メーカー",
-  "version": "2.0.5",
-  "date": "2026年12月21日",
+  "version": "2.0.6",
+  "date": "2026年12月27日",
   "stem": "narration",
   "api": [
     {
@@ -85,7 +85,7 @@
             ],
             [
               "台本・読み・演出・AIデザイン・カット案・声の提案",
-              "gemini-3.5-flash（Google側で3.6 Flashへ転送）"
+              "gemini-helium"
             ],
             [
               "日本語ナレーション",
@@ -101,7 +101,7 @@
             ],
             [
               "任意の音声内容検査",
-              "gemini-3.8-flash"
+              "gemini-helium"
             ]
           ]
         ],

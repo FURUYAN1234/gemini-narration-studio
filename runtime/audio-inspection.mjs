@@ -5,7 +5,7 @@ import {createReadStream} from 'node:fs';
 import {createHash} from 'node:crypto';
 import path from 'node:path';
 
-export const INSPECTION_MODEL='gemini-3.8-flash';
+export const INSPECTION_MODEL='gemini-helium';
 export const MAX_INSPECTION_BYTES=10_000_000;
 const fail=code=>{throw new Error(code);};
 const sha=b=>createHash('sha256').update(b).digest('hex');

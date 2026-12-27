@@ -105,7 +105,7 @@ test('Google failure reason is categorized without returning echoed credentials 
 });
 
 test('connection diagnosis makes only a model-read request and returns no credential or raw body',async t=>{
- const dir=await mkdtemp(path.join(tmpdir(),'source-connect-'));t.after(()=>rm(dir,{recursive:true,force:true}));const s=await NarrationSession.open({outputDir:dir});s.setKey('test-only-key');const prior=globalThis.fetch;let count=0;globalThis.fetch=async(url,options)=>{count++;assert.match(url,/models\/gemini-3\.5-flash$/);assert.equal(options.method,undefined);return new Response(JSON.stringify({error:{message:'API key not valid.',details:[{reason:'API_KEY_INVALID',metadata:{value:'test-only-key'}}]}}),{status:400});};t.after(()=>{globalThis.fetch=prior;});await assert.rejects(s.checkConnection(),/^Error: PROVIDER_INVALID_API_KEY: HTTP 400$/);assert.equal(count,1);assert.equal(s.busy,false);assert.ok(!JSON.stringify(s.status()).includes('test-only-key'));
+ const dir=await mkdtemp(path.join(tmpdir(),'source-connect-'));t.after(()=>rm(dir,{recursive:true,force:true}));const s=await NarrationSession.open({outputDir:dir});s.setKey('test-only-key');const prior=globalThis.fetch;let count=0;globalThis.fetch=async(url,options)=>{count++;assert.match(url,/models\/gemini-helium$/);assert.equal(options.method,undefined);return new Response(JSON.stringify({error:{message:'API key not valid.',details:[{reason:'API_KEY_INVALID',metadata:{value:'test-only-key'}}]}}),{status:400});};t.after(()=>{globalThis.fetch=prior;});await assert.rejects(s.checkConnection(),/^Error: PROVIDER_INVALID_API_KEY: HTTP 400$/);assert.equal(count,1);assert.equal(s.busy,false);assert.ok(!JSON.stringify(s.status()).includes('test-only-key'));
 });
 
 test('diagnostic preserves technical reason while removing exact key, request content and encoded media',()=>{
@@ -119,7 +119,7 @@ test('source inspection sends the real request to countTokens only and exposes r
 
 test('minimal generation diagnosis requires consent, sends no project content and never changes production',async t=>{
  const dir=await mkdtemp(path.join(tmpdir(),'source-probe-'));t.after(()=>rm(dir,{recursive:true,force:true}));const s=await NarrationSession.open({outputDir:dir});s.setKey('test-only-key');const revision=s.revision(),prior=globalThis.fetch;let count=0;globalThis.fetch=async(url,options)=>{count++;assert.match(url,/:generateContent$/);assert.deepEqual(JSON.parse(options.body),{contents:[{role:'user',parts:[{text:'Reply with exactly OK.'}]}]});return new Response(JSON.stringify({candidates:[{content:{parts:[{text:'OK'}]}}]}));};t.after(()=>{globalThis.fetch=prior;});
- await assert.rejects(s.probeGeneration(),/GENERATION_CONSENT_REQUIRED/);assert.equal(count,0);assert.deepEqual(await s.probeGeneration({consent:true}),{ready:true,generation:true,model:'gemini-3.5-flash'});assert.equal(count,1);assert.equal(s.revision(),revision);assert.equal(s.busy,false);assert.ok(!JSON.stringify(s.status()).includes('test-only-key'));
+ await assert.rejects(s.probeGeneration(),/GENERATION_CONSENT_REQUIRED/);assert.equal(count,0);assert.deepEqual(await s.probeGeneration({consent:true}),{ready:true,generation:true,model:'gemini-helium'});assert.equal(count,1);assert.equal(s.revision(),revision);assert.equal(s.busy,false);assert.ok(!JSON.stringify(s.status()).includes('test-only-key'));
 });
 
 test('JSON mode retains the full output contract and mandatory local guards without rejected native schema variants',async()=>{

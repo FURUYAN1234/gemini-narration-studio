@@ -535,7 +535,7 @@ export async function startServer({session,port=6181,startupMode='resume',fixedP
         assertScriptOperation({operation,brief:{...brief,hasReferences}});
         if(operation==='compose')brief=normalizeBrief({...brief,script:'',readings:undefined,storyboard:undefined,direction:undefined,scriptMode:'ai'});
         const inputHash=createHash('sha256').update(JSON.stringify({operation,brief})).digest('hex'),last=production.status().authoring?.lastAttempt;
-        if(last&&input.sequence===last.sequence){if(input.requestId!==last.id||inputHash!==last.inputHash||input.projectId!==projectId)throw new Error('DRAFT_REQUEST_CONFLICT');return json(res,200,{...(unsavedDraft?.result||last.result||{}),attempt:last,saved:!unsavedDraft,model:'gemini-3.5-flash'});}
+        if(last&&input.sequence===last.sequence){if(input.requestId!==last.id||inputHash!==last.inputHash||input.projectId!==projectId)throw new Error('DRAFT_REQUEST_CONFLICT');return json(res,200,{...(unsavedDraft?.result||last.result||{}),attempt:last,saved:!unsavedDraft,model:'gemini-helium'});}
         if(!/^[a-f0-9-]{36}$/.test(input.requestId)||input.sequence!==(last?.sequence||0)+1)throw new Error('DRAFT_REQUEST_CONFLICT');
         if(input.projectId!==projectId||input.instanceId!==instanceId)throw new Error('SESSION_MISMATCH');
         if(input.revision!==session.revision()||input.productionRevision!==production.finalInputsHash())throw new Error('STALE_REVISION');
@@ -587,7 +587,7 @@ export async function startServer({session,port=6181,startupMode='resume',fixedP
             try{await session.applyPreparedReadings(draft.readings,{expectedRevision:attempt.baseRevision,preserveIds:production.status().bookends?[production.status().bookends.titleRowId]:[]});}
             catch{const pending={...finished,state:'partial',error:{stage:'application',code:'READING_APPLY_FAILED'}};try{await production.saveAuthoring({...production.status().authoring,version:1,lastAttempt:pending});}catch{}return json(res,200,{...draft,attempt:pending,saved:true,applicationError:'READING_APPLY_FAILED'});}
           }
-          return json(res,200,{...draft,attempt:finished,saved:true,model:session.supplier==='openai'?session.openAI.model:'gemini-3.5-flash'});
+          return json(res,200,{...draft,attempt:finished,saved:true,model:session.supplier==='openai'?session.openAI.model:'gemini-helium'});
         }catch(error){const latest=targetProduction.status().authoring?.lastAttempt,preserved=latest?.id===attempt.id&&latest.result;const failed={...attempt,...(preserved?{result:preserved}:{}),state:error.message==='CANCELED'?'canceled':'failed',error:{stage:preserved?'images':'generation',code:/^[A-Z_]+$/.test(error.message)?error.message:'REQUEST_FAILED'}};try{await targetProduction.saveAuthoring({...targetProduction.status().authoring,version:1,lastAttempt:failed},preserved?targetProduction.status().brief:previousDraft);}catch{}throw error;}
         finally{authoringProgress=null;inputBusy=false;}
       }
