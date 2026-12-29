@@ -344,3 +344,10 @@ Windows の WSL Ubuntu、Python 3（requests）、FFmpeg、GPUに対応した Co
 音楽はカットの尺から12〜180秒を目安に作曲し、長い動画は繰り返しで合わせます。映像スタジオは作曲条件が同じなら検証済みキャッシュを再利用します。「前回の音声で演出を再調整」では読み上げを保持し、Flashの伴奏がなければローカルで作曲します。仮音声の試写は未生成の曲を作りません。
 
 On WSL Ubuntu, prepare Python requests, FFmpeg, and the GPU-enabled ComfyUI environment at ~/ComfyUI/.venv. Run Setup-Music.cmd after reviewing the license. High quality uses the dedicated ACE Flash and YuE2 checkpoints. The optional standard CLI uses its existing local cache. No Animation Studio application or running server is required. Speech settings and saved audio are preserved. New music is produced locally and long edits repeat the score.
+
+
+### FURU Terminal Tidy / Windowsの補助窓を整理
+
+Keep quiet helper consoles in the notification area while jobs continue. / 実行中の処理を止めずに、静かな補助窓を通知領域に収納できます。
+
+[GitHub](https://github.com/FURUYAN1234/furu-terminal-tidy) · [Guide and experiment / 使い方と実験](https://note.com/happy_duck780/n/n77bd4ec04e70)
