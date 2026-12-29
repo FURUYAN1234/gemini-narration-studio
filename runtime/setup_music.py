@@ -35,6 +35,13 @@ def main():
         return 0 if yue.status()['ready'] else 1
     if args not in ([],['--standard']):raise SystemExit('Usage: Setup-Music.cmd [--check | --standard]')
     print('ACE Music v1 Flash Community License Agreement: LICENSE-ACE-Music.txt')
+    if not args:
+        print('YuE2 (high quality only) / 高音質のみ: CC BY-NC 4.0 (表示・非営利)')
+        print('Model / モデル: https://huggingface.co/Comfy-Org/YuE2/blob/8be617d5d24ce2fc5bcc6e8951363d89fe3566f4/README.md')
+        print('License / 利用条件: https://creativecommons.org/licenses/by-nc/4.0/')
+        print('For commercial projects, check model permissions and audio rights separately.')
+        print('商用案件ではモデルの利用条件と生成音源の権利を個別に確認してください。')
+        print('Without YuE2 / 標準モード: Setup-Music.cmd --standard')
     print('Setup downloads model files and runtime dependencies. High quality needs about 19 GB, standard up to 40 GB.')
     if input('Accept terms and continue? [y/N] ').strip().lower()!='y':return 2
     if args:standard.install(emit,check,accepted=True)

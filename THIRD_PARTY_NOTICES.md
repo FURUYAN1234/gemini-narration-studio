@@ -29,6 +29,16 @@ The MIT license for FURU's code does not replace any third-party terms. Remotion
 
 [ACE Music](https://acemusic.ai) is installed separately. Copyright © 2026 TimeDomain, Inc. See [ACE Music v1 Flash Community License Agreement](LICENSE-ACE-Music.txt). The narration adapter uses FURU Animation Studio’s local model location and lock. No model weights or runtime binaries are bundled.
 
+## YuE2
+
+高音質で使うYuE2のモデルには、ACE Musicとは別に[CC BY-NC 4.0（表示・非営利）](https://creativecommons.org/licenses/by-nc/4.0/deed.ja)が適用されます。商用案件では、モデルの利用条件と生成音源を使える範囲をそれぞれ確認してください。
+
+The [YuE2 weights](https://huggingface.co/Comfy-Org/YuE2/blob/8be617d5d24ce2fc5bcc6e8951363d89fe3566f4/README.md) used in high quality mode are licensed under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/), separately from ACE Music. For commercial projects, check permission to use the model and rights to the resulting audio separately.
+
+- [m-a-p/YuE2-3B](https://huggingface.co/m-a-p/YuE2-3B) → [Comfy-Org/YuE2](https://huggingface.co/Comfy-Org/YuE2/blob/8be617d5d24ce2fc5bcc6e8951363d89fe3566f4/README.md) · `yue2_3b_bf16.safetensors`
+- 高音質のセットアップ時に別途取得します。`Setup-Music.cmd --standard` ではYuE2を取得しません。標準モードにも上記のACE Musicの条件が適用されます。
+- High quality setup downloads the checkpoint separately. Standard Flash skips YuE2 and remains subject to the ACE Music terms above.
+
 ## 3D renderer / 3D描画
 
 [Components and limitations / 構成と制限](Render-3D/FX-NOTICE.md) · [License texts / 許諾文](Render-3D/assets/LICENSE-fx.txt)

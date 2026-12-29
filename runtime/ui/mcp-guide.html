@@ -34,7 +34,7 @@
 </ol>
 <p>紹介動画にはGemini APIキーは要りません。音声を新規に作る場合は、スタジオのAPI設定と読み・音声の確認手順を使います。</p>
 <h2>映像スタジオで声と伴奏を選ぶ</h2>
-<p>新規制作はGemini TTSとACE Music v1 Flash → YuE2（ace-flash-hq）が既定です。Setup-Music.cmdで準備します。登録済みの曲も選べます。カット間に暗転は入りません。最後のカットだけフェードアウトします。</p>
+<p>新規制作はGemini TTSとACE Music v1 Flash → YuE2（ace-flash-hq）が既定です。Setup-Music.cmdで準備します。高音質のYuE2モデルはCC BY-NC 4.0（表示・非営利）です。商用案件ではモデルの利用条件と生成音源の権利を個別に確認してください。標準モードはSetup-Music.cmd --standardで準備でき、YuE2を使いません。登録済みの曲も選べます。カット間に暗転は入りません。最後のカットだけフェードアウトします。</p>
 <p>Geminiで制作するときは <code>studio_project</code> で提供元と制作を確認します。<code>studio_cinema</code> の <code>save</code> で台本と素材を保存し、読みと字幕を確認してから <code>render</code> で書き出し、<code>status</code> で結果を確認します。<code>catalog</code> と <code>plan</code> はOpenAI用です。</p>
 <h2>OpenAIで3D演出を使う</h2>
 <p>上部の「利用するAPI」をOpenAIに切り替え、APIキーを登録します。初期モデルはGPT-6.3 Astraです。台本・演出、画像、音声は別々のモデルを使います。登録後に対応モデルの一覧を取得します。使えない場合は利用するモデルを選び直してください。</p>

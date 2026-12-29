@@ -30,6 +30,8 @@ New cinema projects use Gemini TTS and [ACE Music](https://acemusic.ai) v1 Flash
 
 通常編集・紹介動画・超絶を含む映像スタジオの新規BGMは、[ACE Music](https://acemusic.ai) v1 Flash で作曲し、YuE2 で48 kHz・24 bitステレオのWAVに仕上げます。動画の音声はAACです。読み上げのモデル・声と既存の曲は維持します。作曲先が使用中または未接続のときは、ほかの音源に切り替えずに止まります。カットは直接切り替え、最後だけフェードアウトします。
 
+[YuE2 model terms / 高音質モデルの利用条件（CC BY-NC 4.0）](THIRD_PARTY_NOTICES.md#yue2)
+
 OpenAI starts with GPT-6.3 Astra as the planning model. Use the model menu after connecting to see the compatible models available to the account. The voice and image settings are separate. / OpenAIを選んだ場合、台本・演出の初期モデルはGPT-6.3 Astraです。接続後のメニューにはそのアカウントで利用できる対応モデルが表示されます。声と画像のモデルは別に選びます。
 
 | Mode / モード | Typical use / 設定 |
@@ -347,13 +349,17 @@ OpenAI and Blender production, five video modes, a shared hand-editing and MCP w
 
 ## 高音質BGMの準備 / Local music setup
 
+高音質で使うYuE2のモデルには、ACE Musicとは別に[CC BY-NC 4.0（表示・非営利）](https://creativecommons.org/licenses/by-nc/4.0/deed.ja)が適用されます。商用案件では、モデルの利用条件と生成音源を使える範囲をそれぞれ確認してください。 [モデルの配布元と条件](THIRD_PARTY_NOTICES.md#yue2)
+
+The [YuE2 weights](https://huggingface.co/Comfy-Org/YuE2/blob/8be617d5d24ce2fc5bcc6e8951363d89fe3566f4/README.md) used in high quality mode are licensed under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/), separately from ACE Music. For commercial projects, check permission to use the model and rights to the resulting audio separately.
+
 Windows の WSL Ubuntu、Python 3（requests）、FFmpeg、GPUに対応した ComfyUI の ~/ComfyUI/.venv が必要です。ナレーション動画メーカーの Setup-Music.cmd を実行し、同梱の [ACE Music 利用条件](LICENSE-ACE-Music.txt) と取得量を確認してから導入してください。高音質のモデルと実行環境は約19 GBです。Setup-Music.cmd --check で導入状況を確認できます。標準Flashのみの追加は Setup-Music.cmd --standard です。音源のダウンロードと通常の制作起動は別です。
 
 高音質処理は専用の ~/.local/share/furu-narration-studio/yue2-050 で実行します。標準Flashは既存のローカルCLIキャッシュを共用できます。アニメーションスタジオ本体、そちらの起動中のサーバーや描画コードを必要としません。新規作曲はPC内で行い、読み上げはこれまでの設定を使います。内蔵の描画環境は通常の起動手順で準備します。既存の検証パネルは起動時に読み込んだバックエンドを保持します。更新版を利用する場合は作業保存後に更新版から起動してください。
 
 音楽はカットの尺から12〜180秒を目安に作曲し、長い動画は繰り返しで合わせます。映像スタジオは作曲条件が同じなら検証済みキャッシュを再利用します。「前回の音声で演出を再調整」では読み上げを保持し、Flashの伴奏がなければローカルで作曲します。仮音声の試写は未生成の曲を作りません。
 
-On WSL Ubuntu, prepare Python requests, FFmpeg, and the GPU-enabled ComfyUI environment at ~/ComfyUI/.venv. Run Setup-Music.cmd after reviewing the license. High quality uses the dedicated ACE Flash and YuE2 checkpoints. The optional standard CLI uses its existing local cache. No Animation Studio application or running server is required. Speech settings and saved audio are preserved. New music is produced locally and long edits repeat the score.
+On WSL Ubuntu, prepare Python requests, FFmpeg, and the GPU-enabled ComfyUI environment at ~/ComfyUI/.venv. Review the applicable terms before running Setup-Music.cmd. High quality uses the dedicated ACE Flash and YuE2 checkpoints. The optional standard CLI uses its existing local cache. No Animation Studio application or running server is required. Speech settings and saved audio are preserved. New music is produced locally and long edits repeat the score.
 
 
 ### FURU Terminal Tidy / Windowsの補助窓を整理
