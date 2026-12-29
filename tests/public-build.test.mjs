@@ -6,6 +6,7 @@ test('public guide build enforces CSP, current version and preserved terms witho
  const skill='mcp/skills/narrated-video-production';
  for(const dir of ['scripts','docs/screenshots','runtime/ui','public',`${skill}/agents`])await mkdir(path.join(root,dir),{recursive:true});
  await writeFile(path.join(root,skill,'SKILL.md'),'skill fixture');
+ for(const file of ['3D.md','tools.json','shared_3d.py'])await writeFile(path.join(root,skill,file),'3D fixture');
  await writeFile(path.join(root,skill,'agents/openai.yaml'),'agent fixture');
  await writeFile(path.join(root,'package.json'),'{"version":"9.8.7"}');
  const track='narrated-video-maker-walkthrough-v2.0.1.ja.vtt';
@@ -39,4 +40,12 @@ test('public guide build enforces CSP, current version and preserved terms witho
  await writeFile(path.join(root,'index.html'),'<head></head><button onclick="bad()">');
  await assert.rejects(buildPublic(url),/Inline event/);
  assert.equal(await readFile(path.join(root,'dist/index.html'),'utf8'),html);
+});
+
+test('standalone skill includes the optional 3D kit and sources',async()=>{
+ const {fileURLToPath}=await import('node:url'); const root=fileURLToPath(new URL('../',import.meta.url));
+ const zip=await makeSkillArchive(root);
+ assert.equal(zip.readUInt16LE(zip.length-12),5);
+ for(const name of ['shared_3d.py','3D.md','tools.json'])
+   assert.ok(zip.includes(Buffer.from('narrated-video-production/'+name)));
 });

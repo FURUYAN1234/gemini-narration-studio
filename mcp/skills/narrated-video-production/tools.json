@@ -1,0 +1,128 @@
+{
+  "sculta": {
+    "version": "0.6.0",
+    "entry": "sculta.exe",
+    "strip": 0,
+    "files": [
+      {
+        "name": "sculta-windows-x86_64.zip",
+        "bytes": 7278409,
+        "sha256": "0467e5962d864999de5ab58f8b05f6f985e385308d80cd35a3e6652e7548efba",
+        "url": "https://github.com/wrong-nebula/sculta/releases/download/v0.6.0/sculta-windows-x86_64.zip"
+      }
+    ],
+    "executable": "769a380386f239a93178665f93d59d4dbebd08bd0cecd231544f72a97bf8cf1e"
+  },
+  "material-maker": {
+    "version": "1.8",
+    "entry": "material_maker.exe",
+    "strip": 1,
+    "files": [
+      {
+        "name": "material_maker_1_8_windows.zip",
+        "bytes": 109622143,
+        "sha256": "4dc604a09b8f2143f429aaba42e0829a83137c4e8b0d91b79d610c542c5ee9ff",
+        "url": "https://github.com/RodZill4/material-maker/releases/download/1.8/material_maker_1_8_windows.zip"
+      }
+    ]
+  },
+  "partcrafter": {
+    "version": "3d773bf02fad",
+    "entry": "scripts/inference_partcrafter.py",
+    "strip": 1,
+    "files": [
+      {
+        "name": "partcrafter.zip",
+        "bytes": 44959839,
+        "sha256": "cbf17814a3c6a4077df90b31a8d21dcd2d2a6af86e3834337b9d052af2ff9052",
+        "url": "https://codeload.github.com/wgsxm/PartCrafter/zip/3d773bf02fad51c7ab31a5615573fec93b287b30"
+      }
+    ]
+  },
+  "image-to-sculpt": {
+    "version": "0fc2e072d9dd",
+    "entry": "tests/run_tests.py",
+    "strip": 1,
+    "files": [
+      {
+        "name": "image-to-sculpt.zip",
+        "bytes": 205879,
+        "sha256": "95d928d71e35edb70745a04d9487e2eccebeacf913d2f3241736390026d321cd",
+        "url": "https://codeload.github.com/gokayfem/image-to-sculpt/zip/0fc2e072d9dd7023e0827630adf498ff605cfc16"
+      }
+    ]
+  },
+  "img2threejs": {
+    "version": "1f038f8865c7",
+    "entry": "SKILL.md",
+    "strip": 1,
+    "files": [
+      {
+        "name": "img2threejs.zip",
+        "bytes": 4202629,
+        "sha256": "2867d3120e9d8b8a621836353fcfa2a9388fcea866a1a86c8710145879da297d",
+        "url": "https://codeload.github.com/img2threejs/img2threejs/zip/1f038f8865c7dfc16f14488f3317e8f058dd6c46"
+      }
+    ]
+  },
+  "partcrafter-weights": {
+    "version": "69a0ffc1dad5",
+    "entry": "model_index.json",
+    "files": [
+      {
+        "name": "feature_extractor_dinov2/preprocessor_config.json",
+        "url": "https://huggingface.co/wgsxm/PartCrafter/resolve/69a0ffc1dad5e48e7e5ed91c0609f2b1276eb31f/feature_extractor_dinov2/preprocessor_config.json",
+        "bytes": 436,
+        "sha256": "14e780d86fa1861f8751f868d7f45425b5feb55c38ca26f152ca5097ab30f828"
+      },
+      {
+        "name": "image_encoder_dinov2/config.json",
+        "url": "https://huggingface.co/wgsxm/PartCrafter/resolve/69a0ffc1dad5e48e7e5ed91c0609f2b1276eb31f/image_encoder_dinov2/config.json",
+        "bytes": 1086,
+        "sha256": "25329e19f8c1dc678017cc5fb47428a25169e1d90238a3584cccc89fbabc8525"
+      },
+      {
+        "name": "image_encoder_dinov2/model.safetensors",
+        "url": "https://huggingface.co/wgsxm/PartCrafter/resolve/69a0ffc1dad5e48e7e5ed91c0609f2b1276eb31f/image_encoder_dinov2/model.safetensors",
+        "bytes": 608785376,
+        "sha256": "aa0b83921a3339259fb1ef684ce63c9d09b5a45f9998e0789a0ad4cba318b07b"
+      },
+      {
+        "name": "model_index.json",
+        "url": "https://huggingface.co/wgsxm/PartCrafter/resolve/69a0ffc1dad5e48e7e5ed91c0609f2b1276eb31f/model_index.json",
+        "bytes": 525,
+        "sha256": "c6956993e6a5fb84dfaac5e003d2fec9ad2565fa7a27a22910e9905ba2bad6f4"
+      },
+      {
+        "name": "scheduler/scheduler_config.json",
+        "url": "https://huggingface.co/wgsxm/PartCrafter/resolve/69a0ffc1dad5e48e7e5ed91c0609f2b1276eb31f/scheduler/scheduler_config.json",
+        "bytes": 158,
+        "sha256": "83b4baea6a130db64b069df0e3e57417c2a1170a529c095d78f562ff89b31a7c"
+      },
+      {
+        "name": "transformer/config.json",
+        "url": "https://huggingface.co/wgsxm/PartCrafter/resolve/69a0ffc1dad5e48e7e5ed91c0609f2b1276eb31f/transformer/config.json",
+        "bytes": 476,
+        "sha256": "0c65b565d90ddcdeaaaff594b5c4622ca5d0e387b1dc583a2112d40c2f6f77dc"
+      },
+      {
+        "name": "transformer/diffusion_pytorch_model.safetensors",
+        "url": "https://huggingface.co/wgsxm/PartCrafter/resolve/69a0ffc1dad5e48e7e5ed91c0609f2b1276eb31f/transformer/diffusion_pytorch_model.safetensors",
+        "bytes": 2879298752,
+        "sha256": "915aba1d29c626d960305a0d36a6edb7798288a19c6724388b005c2fa53bcbf8"
+      },
+      {
+        "name": "vae/config.json",
+        "url": "https://huggingface.co/wgsxm/PartCrafter/resolve/69a0ffc1dad5e48e7e5ed91c0609f2b1276eb31f/vae/config.json",
+        "bytes": 385,
+        "sha256": "c49fbf1e80542386d0bc14472061ee831c5edb558b973913a374325bbb9576dd"
+      },
+      {
+        "name": "vae/diffusion_pytorch_model.safetensors",
+        "url": "https://huggingface.co/wgsxm/PartCrafter/resolve/69a0ffc1dad5e48e7e5ed91c0609f2b1276eb31f/vae/diffusion_pytorch_model.safetensors",
+        "bytes": 485361378,
+        "sha256": "b43b006e5692223877427cdb568c2c1477f52a2d226db4d5eb354b4886c167a4"
+      }
+    ]
+  }
+}

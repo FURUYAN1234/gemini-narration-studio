@@ -20,7 +20,8 @@ export async function makeSkillArchive(root) {
   const body = [];
   const central = [];
   let offset = 0;
-  for (const relative of ['SKILL.md', 'agents/openai.yaml']) {
+  const files = ['SKILL.md', 'agents/openai.yaml', '3D.md', 'shared_3d.py', 'tools.json'];
+  for (const relative of files) {
     const name = Buffer.from(skill + '/' + relative);
     const content = await readFile(path.join(skills, skill, relative));
     const checksum = crc32(content);
@@ -51,8 +52,8 @@ export async function makeSkillArchive(root) {
 
   const end = Buffer.alloc(22);
   end.writeUInt32LE(0x06054b50, 0);
-  end.writeUInt16LE(2, 8);
-  end.writeUInt16LE(2, 10);
+  end.writeUInt16LE(files.length, 8);
+  end.writeUInt16LE(files.length, 10);
   end.writeUInt32LE(central.reduce((total, part) => total + part.length, 0), 12);
   end.writeUInt32LE(offset, 16);
   return Buffer.concat([...body, ...central, end]);
