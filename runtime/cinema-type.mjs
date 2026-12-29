@@ -51,19 +51,49 @@ export function fitCinemaHeading(text,{opening=false,typography}={}){
  }
  return {lines:[value],size:1};
 }
+// One cue may contain several spoken clauses. Choose all line endings
+// together, so filling the first row cannot strand part of a verb on the next.
+function balancedRows(sentence,limit){
+ if(width(sentence)<=limit)return [sentence];
+ const units=chunks(sentence);
+ const count=units.length;
+ const widths=[0];
+ for(const s of units)widths.push(widths.at(-1)+width(s));
+ const cost=Array(count+1).fill(Infinity),next=[];
+ cost[count]=0;
+ for(let i=count-1;i>=0;i--){
+  let row='';
+  for(let j=i+1;j<=count;j++){
+   row+=units[j-1];
+   const w=widths[j]-widths[i];
+   if(w>limit&&j>i+1)break;
+   const left=row.trimEnd(),right=units[j]??'';
+   const boundary=j===count?0:
+    /[。！？!?]$/u.test(left)?0:
+    /[、，,：:；;]$/u.test(left)?6:
+    /(?:では|なら|には|から|まで|ので|ときは|したら|ても|せず|ながら|てから)$/u.test(left)?23:
+    /[をにはへがもとやで]$/u.test(left)?37:
+    /\s$/u.test(row)?45:95;
+   const split=j<count&&(/^[、。，）」』】っゃゅょぁぃぅぇぉー]/u.test(right)||
+    /^[ぁ-ん]/u.test(right)&&/[ぁ-ん一-龯]$/u.test(left)&&boundary>=90||
+    /[「『【（]$/u.test(left)||/[A-Za-z0-9]$/u.test(row)&&/^[A-Za-z0-9]/u.test(right));
+   const penalty=(split?240:0)+boundary+85+65*(1-w/limit)**2+
+     (w<limit*.26?100:0)+cost[j];
+   if(penalty<cost[i]){cost[i]=penalty;next[i]=j}
+  }
+ }
+ const rows=[];
+ for(let i=0;i<count;i=next[i])rows.push(units.slice(i,next[i]).join('').trim());
+ return rows;
+}
+
 export function captionCards(text,limit=37){
  const explicit=text.trim().split(/\r?\n+/).map(clean).filter(Boolean);
  if(!explicit.length)return [];
  const sentences=explicit.length>1?explicit:explicit[0].match(/[^。！？!?]+[。！？!?]*|[。！？!?]+/gu)||explicit;
  const pages=[];
  for(const sentence of sentences){
-  let row='';
-  const rows=[];
-  for(const group of chunks(sentence)){
-   if(row&&width(row+group)>limit&&!closer.test(group)){rows.push(row.trim());row=''}
-   row+=group;
-  }
-  if(row.trim())rows.push(row.trim());
+  const rows=balancedRows(sentence,limit);
   for(let i=0;i<rows.length;i+=2)pages.push(rows.slice(i,i+2));
  }
  return pages;

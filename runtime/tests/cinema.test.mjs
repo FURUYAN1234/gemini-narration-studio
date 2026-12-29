@@ -139,3 +139,19 @@ test('cinema rejects an overlong video before choosing or contacting a paid mode
  assert.equal(cinemaTiming(readPlan(sample),[400,200]).exceedsLimit,true);
  assert.equal(estimatedCinemaAudioUSD(60,SPEECH[0]),.024);
 });
+
+test('caption line wrapping keeps verbs, product names and second sentences intact',()=>{
+ for(const [sentence,tail] of [
+  ['地図をじっくり見せたい場面では、文字が動きすぎないか、見本を再生して確かめます。','確かめます。'],
+  ['ウィンドウズで未導入なら、専用フォルダーへの導入を選び、完了後に再検出します。','再検出します。'],
+  ['手動の初期値はスタンダード。制作スキルにモードを指定せず新作を頼むと、超絶スペクタクルを使います。','超絶スペクタクルを使います。'],
+  ['書き出した動画を素材に追加し、絵コンテで使いたいカットに割り当ててください。','割り当ててください。']
+ ]){
+  const pages=captionCards(sentence+'\n確認します。');
+  assert.equal(pages.length,2);
+  assert.equal(pages[0].length,2);
+  assert.equal(pages[0].join(''),sentence);
+  assert.match(pages[0][0],/[、。]$/u);
+  assert.ok(pages[0][1].endsWith(tail));
+ }
+});

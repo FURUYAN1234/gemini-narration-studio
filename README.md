@@ -8,7 +8,11 @@ Read both Japanese A4 guides from the app header or the public installation page
 
 # Narrated Video Maker / ナレーション動画メーカー v2.1.0
 
-[Release notes / 更新内容](docs/releases/v2.0.6.md) · [OpenAI production PDF / OpenAI制作マニュアル（PDF）](docs/narration-openai-guide.pdf)
+[Release notes / 更新内容](docs/releases/v2.1.0.md) · [OpenAI production PDF / OpenAI制作マニュアル（PDF）](docs/narration-openai-guide.pdf)
+
+字幕が2行にわたるときは、句読点や文節の切れ目を優先します。付属の制作スキルでは、作品名と指定のブランドを組み合わせた題字をデザインし、冒頭で作品名を読み上げます。
+
+Two-line captions favor punctuation and natural breaks in Japanese. The included production skill guides the opening design around the title and optional brand, with the title spoken aloud.
 
 ## 雨の駅を動画に入れる / Add a rainy station to a scene
 
