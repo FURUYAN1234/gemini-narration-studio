@@ -61,9 +61,11 @@ Turn reference materials and scripts into 16:9 videos with Japanese narration, c
 
 Use **使い方マニュアル（PDF）** in the app header to read the bundled guide in a separate tab and save it from the PDF viewer. / アプリ上部の **使い方マニュアル（PDF）** から別タブで読めます。保存はPDFビューアーから行えます。ネット接続やAPIキーは不要です。
 
-[![Watch the earlier walkthrough / 旧版の操作ガイドを見る](docs/screenshots/walkthrough-library.jpg)](https://youtu.be/_6Q976j4oGo)
+[![YouTube · ナレーション動画メーカー v2.1.0 全機能ガイド / Full walkthrough (09:31)](docs/screenshots/youtube-guide-210.jpg)](https://www.youtube.com/watch?v=RzaPQOAf2YA)
 
-**Earlier walkthrough / 旧版の操作ガイド（2分18秒）**. Follow a library book-return example from photos and a short script to voice selection, caption and reading review, video playback, and MP4 export. Gemini 3.8 Flash TTS (Sulafat) narrates the walkthrough and example, with music by Google Lyria 3.5. / 図書館の返却案内を例に、写真と台本の準備から、声選び、字幕と読みの確認、完成MP4の再生・保存までを実画面で紹介します。解説と作例の音声は Gemini 3.8 Flash TTS の Sulafat、BGMは Google Lyria 3.5 です。
+**[▶ YouTubeで全機能ガイドを再生 / Watch the full guide on YouTube · v2.1.0](https://www.youtube.com/watch?v=RzaPQOAf2YA)**
+
+星空観察会を例に、台本、声、字幕、図解から3D素材の制作と書き出しまでを紹介します。 / Follow a stargazing announcement from script and narration to diagrams, 3D footage and export.
 
 [Read the article and play the embedded video / 記事内で動画を再生する（note）](https://note.com/happy_duck780/n/n97d49c1c98b1)
 
