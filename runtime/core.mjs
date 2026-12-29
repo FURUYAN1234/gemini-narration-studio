@@ -1,10 +1,10 @@
 import {isBase64} from './base64.mjs';
-import {studioScore} from './score.mjs';
+import {flashMusic} from './flash.mjs';
 import {OpenAIClient,ASTRA,SPEECH,NARRATORS} from './openai.mjs';
 import {explanationDiagnostics} from './explain-scenes.mjs';
 import {generateArtwork} from './image-generation.mjs';
 import {validateInspectionInput,buildInspectionRequest,normalizeInspectionResult,INSPECTION_MODEL} from './audio-inspection.mjs';
-import {buildMusicRequest,buildScoreRequest,parseMusic,MUSIC_MODEL} from './music.mjs';
+
 import {createHash} from 'node:crypto';
 import {mkdir, readFile, writeFile} from 'node:fs/promises';
 import path from 'node:path';
@@ -412,9 +412,24 @@ export class NarrationSession {
   }
   async draftScript(brief,assets=[]){this.#idle();if(!this.#key)fail('API_KEY_REQUIRED');const normalized=normalizeBrief(brief);if(!normalized.instructions){if(normalized.themeAuto===true&&normalized.scriptMode!=='existing')normalized.instructions='動画のテーマからAIが選び、一般向けの短いナレーション台本を作成してください。目的と構成を一貫させ、未確認の事実や数値を作らないでください。';else fail('EMPTY_INSTRUCTIONS');}this.busy=true;this.error=null;this.providerDiagnostic='';this.#controller=new AbortController();try{this.progress={phase:'台本と読みを作成しています…'};const result=await this.draftProvider({key:this.#key,brief:normalized,assets:assets.map(a=>({name:safeText(a.name,180),size:a.size})),signal:this.#controller.signal});if(this.#controller.signal.aborted)fail('CANCELED');const draft=normalizeDraftResult(result,normalized.autoDirection===true);if(normalized.scriptMode==='existing'&&normalized.script.trim())normalizeDraftScriptReadings(normalized.script,draft.readings);return draft;}catch(error){this.providerDiagnostic=error.providerDiagnostic||'';this.error=providerError(error);throw new Error(this.error);}finally{this.busy=false;this.progress=null;this.#controller=null;}}
   async generateMedia(kind,input){
-    this.#idle();if(!this.#key)fail('API_KEY_REQUIRED');if(!['image','music'].includes(kind))fail('INVALID_MEDIA_KIND');this.busy=true;this.error=null;this.providerDiagnostic='';this.#controller=new AbortController();
-    try{const signal=this.#controller.signal,request=(endpoint,payload)=>googleRequest(endpoint,payload,this.#key,signal);if(this.supplier==='openai'&&kind==='music')return await studioScore(input,signal);const result=kind==='image'?await generateArtwork({...input,request,signal}):parseMusic(await request('models/'+MUSIC_MODEL+':generateContent',input.timeline?buildScoreRequest(input.title,input.timeline,input.direction):buildMusicRequest(input.current,input.direction)));signal.throwIfAborted();return result;}
-    catch(error){this.providerDiagnostic=error.providerDiagnostic||'';this.error=providerError(error);throw new Error(this.error);}finally{this.busy=false;this.#controller=null;}
+    this.#idle();
+    if(!['image','music'].includes(kind))fail('INVALID_MEDIA_KIND');
+    if(kind==='image'&&!this.#key)fail('API_KEY_REQUIRED');
+    this.busy=true;this.error=null;this.providerDiagnostic='';this.#controller=new AbortController();
+    const signal=this.#controller.signal;
+    try{
+      if(kind==='music'){
+        this.progress={phase:'ACE Music → YuE2 で高音質BGMを作成しています…'};
+        return await flashMusic(input,signal);
+      }
+      const request=(endpoint,payload)=>googleRequest(endpoint,payload,this.#key,signal);
+      const result=await generateArtwork({...input,request,signal});
+      signal.throwIfAborted();return result;
+    }catch(error){
+      this.providerDiagnostic=error.providerDiagnostic||'';
+      this.error=signal.aborted?'CANCELED':kind==='music'&&/^(?:FLASH_[A-Z_]+|AUDIO_REQUIRED|MUSIC_DURATION_LIMIT)$/.test(error.message)?error.message:providerError(error);
+      throw new Error(this.error);
+    }finally{this.busy=false;this.progress=null;this.#controller=null;}
   }
   async prepareCorrections(input){
     this.#idle();if(!this.#key)fail('API_KEY_REQUIRED');this.busy=true;this.error=null;this.providerDiagnostic='';this.#controller=new AbortController();

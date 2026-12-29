@@ -1,2 +1,8 @@
 *.pdf binary
 scripts/web-security.mjs text eol=lf
+*.br binary
+Render-3D/*.cmd text eol=crlf
+Render-3D/assets/LICENSE-fx.txt -text
+Render-3D/*.lock text eol=lf
+Render-3D/*.py text eol=lf
+Render-3D/assets/three-view.mjs text eol=lf

@@ -11,7 +11,7 @@ description: ナレーション動画メーカーで日本語の解説動画・�
 
 ## 映像・ナレーション・BGMを個別に決める
 
-- 新規制作の既定は、映像が「超絶」、ナレーションが Gemini TTS、BGM が ACE-Step。冒頭から終わりまで全章に適用する。映像の指定だけで声や音楽を変更しない。例えば「超絶で紹介動画を作って」ならこの組み合わせを使う。「声はMarin」なら音声だけを変更し、「BGMなし」なら音楽の生成・合成を省く。
+- 新規制作の既定は、映像が「超絶」、ナレーションが Gemini TTS、BGM が ACE Music v1 Flash → YuE2。冒頭から終わりまで全章に適用する。映像の指定だけで声や音楽を変更しない。例えば「超絶で紹介動画を作って」ならこの組み合わせを使う。「声はMarin」なら音声だけを変更し、「BGMなし」なら音楽の生成・合成を省く。
 - 再制作・改訂では前版の制作記録から声名、音声モデル、読み、採用曲と素材を確認する。今回の明示指定を優先し、指定のない項目は採用済みの条件を引き継ぐ。失敗した仮出力を前版の基準にしない。
 - 有料生成の前に作品、章、素材、映像モード、音声の提供元・モデル・声名、BGMの生成元・曲を別々に確認する。超絶の映像設定は MCP の plan.options.mode に `ultimate`、個別指定のないカットに `inherit` を設定し、保存後と出力直前に全カットの実効値を確認する。アプリを手動で開いたときの初期設定は変更しない。
 - 利用者が指定した提供元・モード・声を優先する。続きや修正は既存作品の設定を引き継ぐ。指定が両立しないときや接続できないときは、元の作品を保全して制約を伝え、接続を確認する。音声や提供元を無断で切り替えない。既定モードの選択だけで課金、素材の外部送信、公開の許可を得たことにはならない。
@@ -23,8 +23,8 @@ description: ナレーション動画メーカーで日本語の解説動画・�
 ### 超絶の映像と本番音声を合わせる
 
 1. Gemini TTS で題名と各カットの確定した読みを合成し、出力された音声の長さに合わせて実演、字幕の切替、語尾の余韻を決める。音声と字幕は同じカット番号で管理する。
-2. ACE-Step の接続とモデルを確認し、説明に合うインスト曲を作る。採用した曲の生成記録と音声ファイルを対応付け、声を邪魔しない音量で、章のつなぎと曲の終止を整える。
-3. 実行先の studio_cinema の仕様を確認する。musicSource に対応する版では、supplier が gemini、speechModel が Gemini TTS、voice が選んだ声、bgm が true、musicSource が ace-step であることを確認する。musicAsset に登録済みの ACE-Step 音源を指定する場合は、生成記録とファイルの SHA-256 を照合する。空欄ならこのPCの ComfyUI で作曲するため、実行前に接続・空き・許可を確認する。旧版の OpenAI 専用 render には Gemini の台本を送らず、既存の映像と指定音声・伴奏を組み合わせる。再編集では旧解説と旧BGMを外し、作例そのものの声・歌・効果音は、必要な区間で原音を維持する。作例を聴かせる間は解説やBGMを重ねず、切替前後で二重再生や音切れがないか確認する。
+2. ACE Music v1 Flash → YuE2 の接続とモデルを確認し、説明に合うインスト曲を作る。採用した曲の生成記録と音声ファイルを対応付け、声を邪魔しない音量で、章のつなぎと曲の終止を整える。
+3. 実行先の studio_cinema の仕様を確認する。musicSource に対応する版では、supplier が gemini、speechModel が Gemini TTS、voice が選んだ声、bgm が true、musicSource が ace-flash-hq であることを確認する。musicAsset に登録済みの ACE Music v1 Flash → YuE2 音源を指定する場合は、生成記録とファイルの SHA-256 を照合する。空欄なら専用のローカル環境で作曲する。Setup-Music.cmd --check と cinema.flashHQ を照合する。旧版との接続で高音質指定を破棄しない。旧版の OpenAI 専用 render には Gemini の台本を送らず、既存の映像と指定音声・伴奏を組み合わせる。再編集では旧解説と旧BGMを外し、作例そのものの声・歌・効果音は、必要な区間で原音を維持する。作例を聴かせる間は解説やBGMを重ねず、切替前後で二重再生や音切れがないか確認する。
 4. 書き出し前に全カットの映像設定、使用した音声と曲のファイル、生成記録を照合する。接続不能や不一致の際は代替音声、Windows の仮音声、内蔵曲に切り替えず、素材を保全して該当工程を復旧する。完成 MP4 を通して聴き、全区間の声・字幕の一致、二重発声、曲の聞こえ方、終端を確認する。
 
 ### 映像スタジオを MCP から操作する
@@ -33,7 +33,7 @@ Gemini では台本を直接指定する。OpenAI の絵コンテや検査は明
 
 1. `studio_project` で supplier、keyConfigured、projectId、revision、productionRevision、cinema.revision を確認する。ツール一覧に `studio_cinema` がなければ旧版への接続を疑う。以降は前の3つの制作識別値と、version に cinema.revision を渡す。保存・生成後は最新値を取得し直す。
 2. `studio_cinema` の op は catalog（OpenAIの対応モデル）、detect（Blender）、save（編集保存）、plan（AI絵コンテ）、rehearse（Windowsの仮音声試写）、render（選択中の音声で動画を作成）、remix（同じ音声を保存済みのまま再演出）、status、cancel。plan、render、rehearse は依頼範囲と送信・費用を照合して consent を true にする。rehearse は無課金の動作確認専用で本番音声の検証には数えない。
-3. Gemini の例では `{"title":"星の誕生","options":{"mode":"ultimate","speechModel":"gemini-3.8-flash-tts","voice":"Kore","musicSource":"ace-step","bgm":true},"cuts":[{"caption":"星の誕生","speech":"ほしのたんじょう。"},{"caption":"星はガスやちりの雲から生まれます。","speech":"ほしはがすやちりのくもからうまれます。"}]}` を op=save で保存する。op=plan は OpenAI の絵コンテを選んだ場合に使う。カットは caption（字幕）、speech（読み）、headline、scene、mode、asset、note。scene は auto/orbit/wave/prism/city/vortex/burst/grid/code/process/source。asset は studio_project の登録済み素材IDを使う。先頭captionはtitleと同一、本文を最低1カット用意する。本文captionの改行は意味のまとまりごとの切替に使える。視聴で字幕の文節、読みやすさ、発話とのずれを確認する。台詞ごとに「画面で何が分かるか」を決め、音の比較はwave、コードと3Dの組み立てはcode、試行と進捗はprocessを使える。題材固有の画面や素材には登録素材を割り当てる。代表画像で構図、背景、動きが同じカットの連続を見直す。
+3. Gemini の例では `{"title":"星の誕生","options":{"mode":"ultimate","speechModel":"gemini-3.8-flash-tts","voice":"Kore","musicSource":"ace-flash-hq","bgm":true},"cuts":[{"caption":"星の誕生","speech":"ほしのたんじょう。"},{"caption":"星はガスやちりの雲から生まれます。","speech":"ほしはがすやちりのくもからうまれます。"}]}` を op=save で保存する。op=plan は OpenAI の絵コンテを選んだ場合に使う。カットは caption（字幕）、speech（読み）、headline、scene、mode、asset、note。scene は auto/orbit/wave/prism/city/vortex/burst/grid/code/process/source。asset は studio_project の登録済み素材IDを使う。先頭captionはtitleと同一、本文を最低1カット用意する。本文captionの改行は意味のまとまりごとの切替に使える。視聴で字幕の文節、読みやすさ、発話とのずれを確認する。台詞ごとに「画面で何が分かるか」を決め、音の比較はwave、コードと3Dの組み立てはcode、試行と進捗はprocessを使える。題材固有の画面や素材には登録素材を割り当てる。代表画像で構図、背景、動きが同じカットの連続を見直す。
 4. status の running が false になるまで同じIDを照合。戻った台本・読み・背景・設定を点検してから、接続先と音声モデル・声の一致を確認して完全な plan を op=render で送る。失敗時に有料操作を重ねない。エラー、result.preview、音声モデルと声、検査結果、実際のMP4とBGMを確認する。再生先は制作画面と同じオリジンの `/api/cinema-video?id=<result.id>`。仮音声と本番、前回の動画と現在の編集、機械検査と実視聴を区別する。
 
 ## 紹介動画
@@ -83,7 +83,7 @@ Gemini では台本を直接指定する。OpenAI の絵コンテや検査は明
 
 ## ナレーションと書き出し
 
-- 冒頭タイトルと本文の既定は Gemini TTS。BGM の既定は ACE-Step。制作ごとに提供元・モデル・声名を記録し、実際の生成結果と書き出しに渡す音声素材を照合する。Gemini に接続できない場合は音声生成を保留し、理由を伝える。別の音声を使うのは、その動画について依頼者が明示した場合に限る。無音の書き出し確認にはナレーション生成を求めない。
+- 冒頭タイトルと本文の既定は Gemini TTS。BGM の既定は ACE Music v1 Flash → YuE2。制作ごとに提供元・モデル・声名を記録し、実際の生成結果と書き出しに渡す音声素材を照合する。Gemini に接続できない場合は音声生成を保留し、理由を伝える。別の音声を使うのは、その動画について依頼者が明示した場合に限る。無音の書き出し確認にはナレーション生成を求めない。
 - ナレーション付きの本編を依頼されたら、通常の台本・音声・字幕・BGMの工程を進める。操作録画は③のカットでMP4またはWebMの映像素材として使える。静止画のカットと同じ動画に組み合わせ、実際の映像と声の重なりを確認する。
 
 - 表示字幕と発音用原稿を分ける。製品名・モデル名・音声名は公式表記で表示し、発音だけを読み上げ原稿で調整する。意味と発話に合わせて区切り、読める表示時間を取る。
@@ -106,3 +106,11 @@ Gemini では台本を直接指定する。OpenAI の絵コンテや検査は明
 - 公開前に確認用MP4の提示を求められた場合は、依頼者が確認したファイルを公開する。公開後は現物で再生し、元のファイルとの一致、案内の尺とリンクを確認する。公開MP4を取得できる場合はSHA-256も照合する。
 - 完成MP4で話者、固有名詞、末尾の語尾、字幕、画面の変化、BGMと声の聞き分けを確認する。目標尺と完全な台詞が両立しないときは、カットや間を見直す。収めるためだけに音声の末尾を切らない。
 - 確認用動画で止める指定があれば、確認箇所を再生できる状態で一時停止する。公開更新が作業範囲に入る場合は、動画・サムネイル・記事・投稿・READMEの版とリンクを揃え、掲載先で表示と再生を読み戻す。
+
+## 3D素材を作る
+From the app root, run node Render-3D/render.mjs status. Use preview with a scene description, seconds, stage and variant, inspect all three stills, then render the same preview ID. Register the MP4 as a source cut. The renderer works independently. Ask before installing optional Genesis or Infinigen. See Render-3D/README.md.
+
+
+## 作品ごとの題字とタイトルコール
+
+- ナレーション動画の冒頭は、題材に合わせて書体・配色・構図・動きをデザインする。正式な題名を読みやすく配置し、表示用表記と発音用の読みを分ける。第1カットでタイトルを読み上げ、発声を終えてから短い間を取り、本編へ進む。完成映像で文字の欠け・二重表示がないか、最初の音声が題名の全体を読んでいるかを確認する。作品で省略や別の演出が指定された場合はその指示を優先する。

@@ -4,7 +4,17 @@ import {fileURLToPath} from 'node:url';
 import {execFileSync} from 'node:child_process';
 import {SAMPLE_SETTINGS,previewFingerprint,wavInfo} from '../runtime/core.mjs';
 import {validateAsset} from '../runtime/production.mjs';
+const effectFiles = [
+  'LICENSE-ACE-Music.txt','Setup-Music.cmd',
+  'runtime/narration_flash.py','runtime/narration_yue.py','runtime/setup_music.py','runtime/flash.mjs',
+  ...['README.md','FX-NOTICE.md','Render-3D.cmd','render.mjs','fx_bake.py','fx_worker.py',
+      'fx-manifest.json','fx-plan.mjs','fx-runtime.mjs','genesis.lock','infinigen.lock','mv-plan.mjs',
+      'scene_geometry.py','scene-assets.mjs','scene-plan.mjs','three_audit.py','three_stage.py',
+      'three-job.mjs','three-plan.mjs','assets/fx-physics.br','assets/fx-view.br',
+      'assets/LICENSE-fx.txt','assets/LICENSE-three.txt','assets/three-view.mjs'].map(name=>'Render-3D/'+name)
+];
 export function allowedFile(relative) {
+  if(effectFiles.includes(relative))return true;
   if(/(^|\/)(\.git|node_modules|output|data|dist)(\/|$)/.test(relative))return false;
   if(/(^|\/)(\.env[^/]*|\.npmrc|job\.json|production\.json|active-project\.json|video-receipt\.json|credentials[^/]*|auth\.json)$/.test(relative))return false;
   if(relative==='public/narrated-video-maker-walkthrough-v2.0.1.ja.vtt')return true;
@@ -42,7 +52,7 @@ export async function audit(root,{tracked=false}={}) {
         try{validateAsset(entry.name,await readFile(path.join(root,rel)));}
         catch{throw new Error('DOCUMENTATION_IMAGE_INVALID: '+rel);}
       }
-      if(/\.(json|mjs|py|tsx|md|html|css|bat|ps1|svg|vtt)$/.test(rel)) {
+      if(/\.(json|mjs|py|tsx|md|html|css|bat|cmd|ps1|svg|vtt|lock|txt)$/.test(rel)) {
         const text=await readFile(path.join(root,rel),'utf8');
         if(/AIza[\w-]{35}|sk-(?:proj-)?[A-Za-z0-9_-]{24,}|gh[pousr]_[A-Za-z0-9]{30,}/.test(text))throw new Error('RELEASE_SECRET_REJECTED');
         if(rel.startsWith('runtime/vendor/voice-samples/')&&rel.endsWith('.json')) {
@@ -60,7 +70,7 @@ export async function audit(root,{tracked=false}={}) {
   }
   await walk(root);
   if(SAMPLE_SETTINGS.some(config=>!sampleIds.has(previewFingerprint(config))))throw new Error('BUNDLED_180_SAMPLES_REQUIRED');
-  for(const required of ['package.json','package-lock.json','launch.mjs','start_narration_studio.bat','scripts/bootstrap.ps1','scripts/recording-runtime/package.json','scripts/recording-runtime/package-lock.json','scripts/hyperframes-runtime/package.json','scripts/hyperframes-runtime/package-lock.json','README.md','runtime/server.mjs'])await stat(path.join(root,required));
+  for(const required of [...effectFiles,'package.json','package-lock.json','launch.mjs','start_narration_studio.bat','scripts/bootstrap.ps1','scripts/recording-runtime/package.json','scripts/recording-runtime/package-lock.json','scripts/hyperframes-runtime/package.json','scripts/hyperframes-runtime/package-lock.json','README.md','runtime/server.mjs'])await stat(path.join(root,required));
   return {count,samples,presetCoverage:SAMPLE_SETTINGS.length};
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)) {

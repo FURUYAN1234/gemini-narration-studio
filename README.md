@@ -6,15 +6,21 @@ Operation guide / 操作ガイド: Open the PDF to review the application workfl
 
 Read both Japanese A4 guides from the app header or the public installation page. / 日本語A4の操作・API設定ガイドは、アプリ上部と公開導入ページから別タブで開けます。
 
-# Narrated Video Maker / ナレーション動画メーカー v2.0.6
+# Narrated Video Maker / ナレーション動画メーカー v2.1.0
 
 [Release notes / 更新内容](docs/releases/v2.0.6.md) · [OpenAI production PDF / OpenAI制作マニュアル（PDF）](docs/narration-openai-guide.pdf)
 
+## 雨の駅を動画に入れる / Add a rainy station to a scene
+
+1. Windowsで `Render-3D/Render-3D.cmd` を開き、「雨の駅、光、波、魔法」と入力します。効果を自動選択するか、一覧から指定します。 / Launch the included renderer and describe rain, light and ripples. Select effects automatically or by name.
+2. 構図を確認して Y で確定し、`Render-3D/output` のMP4を素材として登録します。映像スタジオでカットに割り当てます。 / Check the three preview frames, confirm with Y, then register the exported MP4 and assign it to a cut in the cinema editor.
+3. [準備と11種類の演出 / Setup and 11 effects](Render-3D/README.md) ・ [利用条件 / Notices](Render-3D/FX-NOTICE.md)。Windows、Ubuntu（WSL）、Node.js 22以降、EdgeまたはChromeを使います。 / Requires Windows, Ubuntu under WSL, Node.js 22 or later, and Edge or Chrome.
+
 ## Cinema modes, narration and music / 映像モード・ナレーション・伴奏
 
-New cinema projects use Gemini TTS for narration and ACE-Step for music. This also applies to Ultimate Spectacle. Select an existing ACE-Step track or leave the track selector on automatic composition to use ComfyUI on this PC at `127.0.0.1:8188`. Automatic composition requires the ACE-Step 1.5 Turbo checkpoint `ace_step_1.5_turbo_aio.safetensors`. If the service is busy or unavailable, the app stops without substituting other music. Cuts switch directly. Only the last cut fades out.
+New cinema projects use Gemini TTS and [ACE Music](https://acemusic.ai) v1 Flash → YuE2. The default soundtrack is a 48 kHz, 24-bit stereo WAV before video encoding. Run Setup-Music.cmd for high quality or Setup-Music.cmd --standard for standard Flash. The app works independently of Animation Studio. If the service is busy or unavailable, the app stops without substituting other music. Cuts switch directly. Only the last cut fades out.
 
-新規の映像制作では、超絶スペクタクルを含む全モードで、ナレーションにGemini TTS、伴奏にACE-Stepを使います。「ACE-Stepの曲」で登録済みの曲を選ぶか、「自動作曲（ComfyUI）」を選びます。自動作曲にはこのPCのComfyUI（127.0.0.1のポート8188）と `ace_step_1.5_turbo_aio.safetensors` が必要です。作曲先が使用中または未接続のときは、ほかの音源に切り替えずに止まります。カットは直接切り替え、最後だけフェードアウトします。
+通常編集・紹介動画・超絶を含む映像スタジオの新規BGMは、[ACE Music](https://acemusic.ai) v1 Flash で作曲し、YuE2 で48 kHz・24 bitステレオのWAVに仕上げます。動画の音声はAACです。読み上げのモデル・声と既存の曲は維持します。作曲先が使用中または未接続のときは、ほかの音源に切り替えずに止まります。カットは直接切り替え、最後だけフェードアウトします。
 
 OpenAI starts with GPT-6.3 Astra as the planning model. Use the model menu after connecting to see the compatible models available to the account. The voice and image settings are separate. / OpenAIを選んだ場合、台本・演出の初期モデルはGPT-6.3 Astraです。接続後のメニューにはそのアカウントで利用できる対応モデルが表示されます。声と画像のモデルは別に選びます。
 
@@ -109,7 +115,7 @@ The public website is a download and installation guide. Video processing runs o
 - The Windows batch launcher prepares the pinned recording browser on first launch. Record a separate signed-out `http://127.0.0.1:port/` demo using sample data. / Windowsバッチが初回に録画用Chromiumを準備します。「操作を録画する」で未ログインの別のローカルアプリのURLとサンプル操作を指定します。
 - Edit up to six clips or screenshots. Set the order, start, duration, heading and caption, and add optional WAV/MP3 narration. Gemini can propose cuts with your consent to share only operation names and timings. / 画像と動画を最大6カットに並べ、開始位置・長さ・見出し・字幕と任意のナレーションを指定できます。操作名と時刻の送信を選べば、Geminiがカット案を作れます。
 
-- Open the studio with `start_narration_studio.bat`, import screenshots or recordings, then open the short promo panel. Gemini receives the title and cut text to plan the visuals. BGM is enabled by default and adds one Lyria request with the cut timing. Transition sounds are optional. Play and save the MP4 at the bottom of the page. / バッチ起動後に画像や操作録画を取り込み、短尺紹介フォームを開きます。Geminiにタイトル・見出し・字幕を渡して演出を提案します。BGMは初期状態でオンで、カットの尺を添えてLyriaで1回作曲します。切り替え音は任意です。完成MP4はページ下部で再生・保存できます。
+- Open the studio with `start_narration_studio.bat`, import screenshots or recordings, then open the short promo panel. Gemini receives the title and cut text to plan the visuals. BGM is enabled by default and uses local ACE Music v1 Flash → YuE2 with the cut timing. Transition sounds are optional. Play and save the MP4 at the bottom of the page. / バッチ起動後に画像や操作録画を取り込み、短尺紹介フォームを開きます。Geminiにタイトル・見出し・字幕を渡して演出を提案します。BGMは初期状態でオンで、このPCのACE Music v1 Flashで作曲します。切り替え音は任意です。完成MP4はページ下部で再生・保存できます。
 - The studio toolbar provides the downloadable production skill and the MCP setup guide. The local MCP bridge can record and edit a demo and render it as MP4 in the approved project. / 画面上部に制作スキルとMCP導入ガイドがあります。許可したMCP接続で制作スキルから録画・編集・MP4書き出しを進められます。
 - On Windows, opening `start_narration_studio.bat` or running `npm start` from a Git checkout prepares HyperFrames and its dedicated FFmpeg automatically. A fresh launch reuses the prepared tools. Choose **Auto** under the short promo's rendering options. It selects HyperFrames when ready and Remotion if setup fails. Check the network or write permissions and restart the studio to retry setup. The MCP can supply a focus rectangle, steps or two comparison entries. Local recordings can supply their own steps. / Windowsでは、バッチをダブルクリックするかGitで取得したフォルダーから `npm start` で起動すると、紹介動画用のHyperFramesと専用FFmpegが自動で準備されます。準備済みのツールは次回も使います。短尺紹介の「書き出し方式」で「自動」を選ぶと、準備済みならHyperFrames、準備に失敗したときはRemotionで書き出します。通信や書き込み権限を確認し、アプリを起動し直すと準備を再試行できます。操作録画に手順があれば表示でき、MCPからは強調範囲・手順・比較2項目も渡せます。
 - Built-in automatic recording requires a local web app. For Windows desktop demos, import a screen recording and use MCP to specify clips and captions and export an MP4. Codex Computer Use can operate the desktop app while a separate tool records the screen. / 内蔵の自動録画はローカルWebアプリ専用です。Windowsアプリの画面録画を取り込めば、MCPでカット範囲・字幕を指定し、MP4を書き出せます。AIによるWindowsアプリの操作にはCodexのComputer Useを使い、映像は別の画面録画ツールで収録します。
@@ -193,7 +199,7 @@ AI drafting, missing-image creation, narration and BGM creation can incur separa
 | Narration / ナレーション | Gemini 3.8 Flash TTS | $0.50 / 1M text tokens | $9.00 / 1M audio tokens |
 | Narration / ナレーション | Gemini 3.8 Flash-Lite TTS | $0.50 / 1M text tokens | $6.00 / 1M audio tokens |
 | Images / 画像 | Nano Banana 3 | $1.50 / 1M tokens | $30.00 / 1M image tokens (2K image ≈ $0.0504) |
-| Music / 作曲 | Lyria 3.5 | — | $0.08 / song |
+| Music / 作曲 | [ACE Music](https://acemusic.ai) v1 Flash | Local / ローカル | No music API call / 作曲APIへの送信なし |
 | Optional audio review / 任意の音声検査 | Gemini Helium | $1.50 / 1M tokens | $7.50 / 1M tokens |
 
 The shown Flash TTS and Flash-Lite TTS rates apply through December 31, 2026. The rates listed for these models double on January 1, 2027. / 表中の Flash TTS・Flash-Lite TTS の記載単価は2026年12月31日までで、2027年1月1日からその2倍になります。[Google AI Studio pricing / 公式料金表](https://aistudio.google.com/docs/pricing) · [Gemini Helium / モデル仕様](https://aistudio.google.com/docs/models/gemini-helium)
@@ -273,6 +279,11 @@ An empty setup disables workflow pause as well. Once the production has content,
 
 ## 更新履歴 / Changelog
 
+### v2.1.0 (2026-12-29)
+
+- 新規BGMはACE Music v1 Flashで作曲し、YuE2で仕上げます。既存プロジェクトの音声と登録曲は保持します。 / New BGM uses ACE Music v1 Flash and YuE2. Existing speech and registered tracks are preserved.
+- [独立した3D素材作成 / Independent 3D renderer](Render-3D/README.md) を追加しました。 / Create a clip without installing FURU Animation Studio.
+
 ### v2.0.6 (2026-12-27)
 
 Gemini now starts with **Gemini Helium** (`gemini-helium`) for script planning, direction, corrections and audio review. / Gemini利用時は台本作成、演出、修正、音声検査に **Gemini Helium**（`gemini-helium`）を最初に使います。
@@ -281,8 +292,8 @@ Gemini now starts with **Gemini Helium** (`gemini-helium`) for script planning, 
 
 ### v2.0.5 (2026-12-21)
 
-- New Cinema projects use Gemini TTS with Kore and ACE-Step music by default, including Ultimate Spectacle. Select the voice and music independently of the visual mode. / 映像スタジオの新規制作では、超絶スペクタクルを含む全モードでGemini TTSのKoreとACE-Stepの伴奏を初期設定にしました。映像モードと別に声と音楽を選べます。
-- Choose a registered ACE-Step track or compose locally with ComfyUI. If the service is busy or unavailable, the app reports the problem and keeps your selection. / 登録済みのACE-Stepの曲を選ぶか、PCのComfyUIで自動作曲できます。接続できないときや処理中のときは、別の曲に切り替えずに状況を表示します。
+- New Cinema projects default to Gemini TTS (Kore) and ACE Music v1 Flash → YuE2. / 映像モードにかかわらず声と音楽を個別に選択できます。
+- Choose imported audio or a local engine. / 映像スタジオでは登録済みの曲、標準Flash、従来版のACE-Step（ComfyUI）、内蔵音源も選べます。
 - The Cinema renderer now joins adjacent shots without fading each one to black. The bundled skill explains how to check the source footage, pronunciation, captions and music across cuts. / 映像スタジオで各カットの前後に入っていた一律の暗転を外しました。同梱スキルに、作例と原稿の対応、発音、字幕、切り替え時の音楽の確認手順を追加しました。
 - The Windows launcher now runs setup in the app folder even on UNC paths. / Windowsで共有フォルダーから起動した場合も、アプリのフォルダーで初期設定を実行します。
 
@@ -323,3 +334,13 @@ OpenAI and Blender production, five video modes, a shared hand-editing and MCP w
 - Illustrations and cut-image revisions use Nano Banana 3 through the Gemini Interactions API. / 挿絵の生成とカット画像の修正にGemini Interactions APIのNano Banana 3を使用します。
 
 [AI Manga Creative Suite overview / AIまんが制作エコシステムの全体案内](https://note.com/happy_duck780/n/nbdf826604ce7)
+
+## 高音質BGMの準備 / Local music setup
+
+Windows の WSL Ubuntu、Python 3（requests）、FFmpeg、GPUに対応した ComfyUI の ~/ComfyUI/.venv が必要です。ナレーション動画メーカーの Setup-Music.cmd を実行し、同梱の [ACE Music 利用条件](LICENSE-ACE-Music.txt) と取得量を確認してから導入してください。高音質のモデルと実行環境は約19 GBです。Setup-Music.cmd --check で導入状況を確認できます。標準Flashのみの追加は Setup-Music.cmd --standard です。音源のダウンロードと通常の制作起動は別です。
+
+高音質処理は専用の ~/.local/share/furu-narration-studio/yue2-050 で実行します。標準Flashは既存のローカルCLIキャッシュを共用できます。アニメーションスタジオ本体、そちらの起動中のサーバーや描画コードを必要としません。新規作曲はPC内で行い、読み上げはこれまでの設定を使います。内蔵の描画環境は通常の起動手順で準備します。既存の検証パネルは起動時に読み込んだバックエンドを保持します。更新版を利用する場合は作業保存後に更新版から起動してください。
+
+音楽はカットの尺から12〜180秒を目安に作曲し、長い動画は繰り返しで合わせます。映像スタジオは作曲条件が同じなら検証済みキャッシュを再利用します。「前回の音声で演出を再調整」では読み上げを保持し、Flashの伴奏がなければローカルで作曲します。仮音声の試写は未生成の曲を作りません。
+
+On WSL Ubuntu, prepare Python requests, FFmpeg, and the GPU-enabled ComfyUI environment at ~/ComfyUI/.venv. Run Setup-Music.cmd after reviewing the license. High quality uses the dedicated ACE Flash and YuE2 checkpoints. The optional standard CLI uses its existing local cache. No Animation Studio application or running server is required. Speech settings and saved audio are preserved. New music is produced locally and long edits repeat the score.

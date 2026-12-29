@@ -247,6 +247,7 @@ export class ProductionInputs {
     const file=createHash('sha256').update(bytes).digest('hex')+'.'+ext;
     if(this.value.assets.some(a=>a.file===file))return this.status();
     if(this.value.assets.length>=100)throw new Error('ASSET_LIMIT');
+    await mkdir(path.join(this.dir,'materials'),{recursive:true});
     await writeFile(path.join(this.dir,'materials',file),bytes,{flag:'wx'}).catch(e=>{if(e.code!=='EEXIST')throw e;});
     const assets=[...this.value.assets,{name,file,size:bytes.length,...(origin?{origin}:{}),...metadata}];await atomicWrite(path.join(this.dir,'production.json'),JSON.stringify({...this.value,assets},null,2));this.value.assets=assets;return this.status();
   }

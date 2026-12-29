@@ -1,6 +1,6 @@
 import {isBase64} from './base64.mjs';
 // Shared timing also drives the renderer. No browser storage, keys or network here.
-export const MUSIC_MODEL='lyria-3.5';
+export const MUSIC_MODEL='ace-music-v1-flash-yue2';
 export function musicSignature(current){return JSON.stringify({title:current.title,rows:current.rows.map(r=>({id:r.id,caption:r.caption,speech:r.speech,audio:r.audio?.contentHash||r.audio?.file,duration:r.audio?.durationSeconds}))});}
 export function musicTimeline(current){
  if(!current.rows?.length||current.rows.some(r=>!r.reviewed||!r.audioCurrent||!Number.isFinite(r.audio?.durationSeconds)||r.audio.durationSeconds<=0))throw new Error('AUDIO_REQUIRED');
@@ -23,7 +23,7 @@ export function parseMusic(response){
 }
 export function normalizeMusic(input){
  if(input===undefined||input===null)return undefined;
- if(!input||Object.keys(input).some(k=>!['file','signature','direction','model','durationSeconds','level'].includes(k))||!/^[a-f0-9]{64}\.mp3$/.test(input.file)||typeof input.signature!=='string'||!input.signature.length||input.signature.length>200000||typeof input.direction!=='string'||input.direction.length>2000||![MUSIC_MODEL,'studio-score'].includes(input.model)||!Number.isFinite(input.durationSeconds)||input.durationSeconds<1||input.durationSeconds>1200||!Number.isFinite(input.level)||input.level<0.02||input.level>0.35)throw new Error('INVALID_MUSIC');
+ if(!input||Object.keys(input).some(k=>!['file','signature','direction','model','durationSeconds','level'].includes(k))||!/^[a-f0-9]{64}\.(mp3|wav)$/.test(input.file)||typeof input.signature!=='string'||!input.signature.length||input.signature.length>200000||typeof input.direction!=='string'||input.direction.length>2000||![MUSIC_MODEL,'ace-music-v1-flash','lyria-3.5','studio-score'].includes(input.model)||!Number.isFinite(input.durationSeconds)||input.durationSeconds<1||input.durationSeconds>1200||!Number.isFinite(input.level)||input.level<0.02||input.level>0.35)throw new Error('INVALID_MUSIC');
  return {file:input.file,signature:input.signature,direction:input.direction,model:input.model,durationSeconds:input.durationSeconds,level:input.level};
 }
 const clamp=v=>Math.max(0,Math.min(1,v));

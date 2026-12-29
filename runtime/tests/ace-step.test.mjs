@@ -17,7 +17,8 @@ test('new projects always use Gemini and ACE regardless of visual tier',()=>{
   const plan=readPlan({title:'朝',options:{mode}});
   assert.equal(plan.options.speechModel,'gemini-3.8-flash-tts');
   assert.equal(plan.options.voice,'Kore');
-  assert.equal(plan.options.musicSource,'ace-step');
+  assert.equal(plan.options.musicSource,'ace-flash-hq');
+  assert.equal(readPlan({title:'legacy',options:{mode,musicSource:'ace-step'}}).options.musicSource,'ace-step');
   assert.equal(plan.options.bgm,true);
   assert.equal(estimate(plan).audioUSD,null);
  }

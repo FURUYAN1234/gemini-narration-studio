@@ -24,3 +24,11 @@ The explanatory-scene implementation in runtime/explain-scenes.mjs and runtime/e
 The MIT license for FURU's code does not replace any third-party terms. Remotion 4.0.534 grants free eligibility to individuals, for-profit organizations with up to three employees, nonprofits, and evaluation before commercial use; other entities need a Company License. The exact versioned license above controls; do not infer permission to relicense or resell Remotion from FURU's MIT license. Check the current official license/FAQ for your situation.
 
 図解機能はMITライセンスによるFURUの独自実装です。OpenMontageは演出の考え方の参考であり、コード・テンプレート・素材・パッケージを取り込んでいません。別途導入したOpenMontageのAGPL-3.0と、FURU本体のMITライセンスを混同しないでください。Remotion、React、フォント等の条件と著作権表示はそれぞれ保持します。
+
+## ACE Music v1 Flash
+
+[ACE Music](https://acemusic.ai) is installed separately. Copyright © 2026 TimeDomain, Inc. See [ACE Music v1 Flash Community License Agreement](LICENSE-ACE-Music.txt). The narration adapter uses FURU Animation Studio’s local model location and lock. No model weights or runtime binaries are bundled.
+
+## 3D renderer / 3D描画
+
+[Components and limitations / 構成と制限](Render-3D/FX-NOTICE.md) · [License texts / 許諾文](Render-3D/assets/LICENSE-fx.txt)

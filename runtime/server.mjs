@@ -111,10 +111,11 @@ export async function startServer({session,port=6181,startupMode='resume',fixedP
     const current={...session.status(),pauseSeconds:production.status().pauseSeconds,bookends:production.ending()};musicTimeline(current);direction=safeText(direction||'',2000);await musicDependency();
     const result=musicFactory?await musicFactory({current,direction}):await session.generateMedia('music',{current,direction});
     if(narrationCanceled)throw new Error('CANCELED');
-    await production.addAsset('生成BGM-'+Date.now()+'.mp3',result.bytes,{origin:'generated-music'});
-    const file=createHash('sha256').update(result.bytes).digest('hex')+'.mp3';let durationSeconds=result.durationSeconds;
+    const extension=result.extension==='wav'?'.wav':'.mp3';
+    await production.addAsset('生成BGM-'+Date.now()+extension,result.bytes,{origin:'generated-music'});
+    const file=createHash('sha256').update(result.bytes).digest('hex')+extension;let durationSeconds=result.durationSeconds;
     if(!musicFactory){const probe=path.join(rendererRoot,'node_modules','@remotion','compositor-win32-x64-msvc',process.platform==='win32'?'ffprobe.exe':'ffprobe');try{const decoded=await promisify(execFile)(probe,['-v','error','-show_format','-of','json',path.join(session.outputDir,'materials',file)],{windowsHide:true,maxBuffer:1024*1024});durationSeconds=Number(JSON.parse(decoded.stdout).format.duration);}catch{throw new Error('MUSIC_DECODE_FAILED');}}
-    await production.saveMusic({file,signature:musicSignature(current),direction,model:session.supplier==='openai'?'studio-score':MUSIC_MODEL,durationSeconds,level:.16});
+    await production.saveMusic({file,signature:musicSignature(current),direction,model:result.model??MUSIC_MODEL,durationSeconds,level:.16});
   }
   const switchProject=async(id,{fresh=false}={})=>{
     const outputDir=await projectPath(id),next=await session.openRelated(outputDir,{fresh});
@@ -285,7 +286,7 @@ export async function startServer({session,port=6181,startupMode='resume',fixedP
         const assets={'/cinema-panel.mjs':'cinema-panel.mjs','/':'index.html','/app.mjs':'app.mjs','/promo-tools.mjs':'promo-tools.mjs','/style.css':'style.css'};
         if(assets[route]){res.setHeader('Content-Type',route==='/'?'text/html; charset=utf-8':route.endsWith('.mjs')?'text/javascript; charset=utf-8':'text/css; charset=utf-8');return res.end(await readFile(path.join(here,'ui',assets[route])));}
         if(/^\/samples\/[a-f0-9]{64}\.wav$/.test(route)){res.setHeader('Content-Type','audio/wav');return res.end(await samples.read(route.slice(9,-4)));}
-        if(route==='/api/music-audio'){const music=production.status().music;if(!music)return json(res,404,{error:'MUSIC_REQUIRED'});production.assertMusicCurrent(session.status());res.setHeader('Content-Type','audio/mpeg');return res.end(await production.readAsset(music.file));}
+        if(route==='/api/music-audio'){const music=production.status().music;if(!music)return json(res,404,{error:'MUSIC_REQUIRED'});production.assertMusicCurrent(session.status());res.setHeader('Content-Type',music.file.endsWith('.wav')?'audio/wav':'audio/mpeg');return res.end(await production.readAsset(music.file));}
         if(['/api/recording-media','/api/cut-media'].includes(route)){
           const file=new URL(req.url,url).searchParams.get('file');
           if(!production.status().assets.some(asset=>asset.file===file&&(route==='/api/recording-media'?asset.recording:isCutVideo(asset.file))))return json(res,404,{error:'ASSET_NOT_FOUND'});

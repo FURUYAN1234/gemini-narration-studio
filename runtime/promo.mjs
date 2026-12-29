@@ -130,12 +130,12 @@ export async function preparePromo(dir,input,production,rendererRoot,hyperframes
       return row;
     });
     const result=await generateMusic({title,timeline:{fps:30,durationInFrames:from+120,rows}});
-    const file=createHash('sha256').update(result.bytes).digest('hex')+'.mp3';
+    const file=createHash('sha256').update(result.bytes).digest('hex')+(result.extension==='wav'?'.wav':'.mp3');
     const target=path.join(dir,file);
     await atomicWrite(target,result.bytes);
     const durationSeconds=await (inspectMusic??(target=>mediaDuration(rendererRoot,target)))(target,result);
     if(!Number.isFinite(durationSeconds)||durationSeconds<1||durationSeconds>1200)throw new Error('INVALID_MUSIC');
-    music={file,durationSeconds};
+    music={file,durationSeconds,model:result.model??MUSIC_MODEL};
   }
   const project=production.status();
   const watermarkEnabled=input.watermarkEnabled??(project.watermarkEnabled!==false);
@@ -179,12 +179,12 @@ export async function promoPresentation(dir,publicDir) {
   let music;
   if(input.music){
     const {file,durationSeconds}=input.music;
-    if(!/^[a-f0-9]{64}\.mp3$/.test(file)||!Number.isFinite(durationSeconds)||durationSeconds<1||durationSeconds>1200)throw new Error('INVALID_MUSIC');
+    if(!/^[a-f0-9]{64}\.(mp3|wav)$/.test(file)||!Number.isFinite(durationSeconds)||durationSeconds<1||durationSeconds>1200)throw new Error('INVALID_MUSIC');
     const bytes=await readFile(path.join(dir,file));
     if(createHash('sha256').update(bytes).digest('hex')!==file.split('.')[0])throw new Error('PROMO_ASSET_CHANGED');
     const src='shots/'+file;
     await writeFile(path.join(publicDir,src),bytes);
-    music={src,durationSeconds,level:input.narration||input.opening?.file?.length?0.20:0.40,model:MUSIC_MODEL};
+    music={src,durationSeconds,level:input.narration||input.opening?.file?.length?0.20:0.40,model:input.music.model??'lyria-3.5'};
   }
   const bookends={endLabel:'',endUrl:'',owner:'',creationYear:Number(new Intl.DateTimeFormat('en',{year:'numeric',timeZone:'Asia/Tokyo'}).format(new Date())),...input.authorCredits,watermarkEnabled:input.watermarkEnabled,from,frames,tools:videoCredits({promo:true,promoAudio:!!promoAudio,renderer:input.renderer,music})};
   let promoNarration,promoNarrationSeconds;

@@ -13,8 +13,8 @@ const fields=[
  ['quality','映像品質',{draft:'試写 540p',hd:'HD 720p',full:'フルHD 1080p',fine:'フルHD 高精細'},'full'],
  ['speechModel','音声モデル',names(speech)],['voice','ナレーター',names(voices)],['imageModel','共通編集の画像モデル',names(images)],
  ['instructions','声の演出','text','自然で明瞭な日本語。映画の予告編のように抑揚をつけ、落ち着いた速さで。'],
- ['bgm','BGM',true],['musicSource','伴奏',{'ace-step':'ACE-Step（ローカル）',builtin:'内蔵音源を使う'}],
- ['musicAsset','ACE-Stepの曲',{'':'自動作曲（ComfyUI）'}],['volume','BGM音量（%）',[0,100],36],['sfx','効果音',true],
+ ['bgm','BGM',true],['musicSource','伴奏',{'ace-flash-hq':'高音質 · Flash → YuE2','ace-flash':'標準 · ACE Music Flash','ace-step':'ACE-Step（従来版）',builtin:'内蔵音源を使う'}],
+ ['musicAsset','伴奏ファイル',{'':'自動作曲（選択した伴奏）'}],['volume','BGM音量（%）',[0,100],36],['sfx','効果音',true],
  ['style','配色',{auto:'カットごとに自動',nova:'パープル',ember:'アンバー',ice:'アイスブルー',jade:'ジェイド',noir:'ノワール'},null,1],
  ['intensity','動きの強さ（%）',[0,100],85,1],['typography','文字の動き',{auto:'自動',punch:'強く出す',glide:'滑り込む',still:'固定',trailer:'予告編風の大見出し'},null,1],
  ['saveBlend','編集用 .blend を保存',true,null,1],
@@ -41,7 +41,7 @@ const messages={
  WINDOWS_X64_REQUIRED:'自動導入は Windows x64 で利用できます。',
  CINEMA_ESTIMATED_DURATION_LIMIT:'台本と保存済み音声から見積もった尺が10分を超えています。カットを章ごとに分けてから作成してください。',
  CINEMA_DURATION_LIMIT:'実際の読み上げ時間を含む尺が10分を超えました。音声を再利用できる状態で保存しました。カットを章ごとに分けてください。',
- ACE_BUSY:'ComfyUIは処理中です。既存の生成が終わるまで新しい曲を送信しません。',ACE_CACHE_REQUIRED:'登録した伴奏か、前回の自動作曲を使ってください。',ACE_UNAVAILABLE:'このPCのComfyUI（8188）に接続できません。ACE-Stepの曲を登録して選ぶこともできます。',VOICE_PROVIDER_MISMATCH:'選んだ音声と接続中のAIが異なります。音声モデルとナレーターを確認してください。',NO_VOICE_TAKE:'再利用できる音声付き動画がありません。',VOICE_CACHE_INCOMPLETE:'読みや音声設定が前回と異なるカットがあります。前回と同じ読みに戻すか、選択した声で音声を作成してください。',API_KEY_REQUIRED:'選択した音声の接続状態を確認してください。',PROVIDER_MODEL_NOT_FOUND:'指定モデルを利用できません。モデル一覧を更新し、使用するモデルを選んでください。',INVALID_CINEMA_SETTINGS:'空の字幕や読み、設定の範囲をご確認ください。',TITLE_CALL_REQUIRED:'最初の字幕を正式タイトルに合わせ、本文を1カット以上追加してください。',BLENDER_REQUIRED:'Blenderをセットアップしてください。',BUSY:'処理中です。完了してから操作してください。',STALE_REVISION:'別の画面で変更されています。手元の編集を控えてから再読込してください。',ASSET_NOT_FOUND:'登録素材を選ぶか、別の背景を選んでください。'};
+ FLASH_HQ_REQUIRED:'高音質モデルが未導入です。このアプリの Setup-Music.cmd でACE MusicとYuE2を準備してください。',FLASH_NOT_READY:'UbuntuのACE Music v1 Flashを確認してください。Setup-Music.cmd --standard で導入できます。',FLASH_FFMPEG_REQUIRED:'UbuntuのFFmpegとFFprobeが必要です。',FLASH_BUSY:'ACE Musicの処理が進行中です。完了後にもう一度お試しください。',FLASH_GENERATION_FAILED:'ACE Music v1 Flashで作曲できませんでした。Ubuntuの環境、モデル、GPUの空きを確認してください。',ACE_BUSY:'ComfyUIは処理中です。既存の生成が終わるまで新しい曲を送信しません。',ACE_CACHE_REQUIRED:'登録した伴奏か、前回の自動作曲を使ってください。',ACE_UNAVAILABLE:'このPCのComfyUI（8188）に接続できません。ACE-Stepの曲を登録して選ぶこともできます。',VOICE_PROVIDER_MISMATCH:'選んだ音声と接続中のAIが異なります。音声モデルとナレーターを確認してください。',NO_VOICE_TAKE:'再利用できる音声付き動画がありません。',VOICE_CACHE_INCOMPLETE:'読みや音声設定が前回と異なるカットがあります。前回と同じ読みに戻すか、選択した声で音声を作成してください。',API_KEY_REQUIRED:'選択した音声の接続状態を確認してください。',PROVIDER_MODEL_NOT_FOUND:'指定モデルを利用できません。モデル一覧を更新し、使用するモデルを選んでください。',INVALID_CINEMA_SETTINGS:'空の字幕や読み、設定の範囲をご確認ください。',TITLE_CALL_REQUIRED:'最初の字幕を正式タイトルに合わせ、本文を1カット以上追加してください。',BLENDER_REQUIRED:'Blenderをセットアップしてください。',BUSY:'処理中です。完了してから操作してください。',STALE_REVISION:'別の画面で変更されています。手元の編集を控えてから再読込してください。',ASSET_NOT_FOUND:'登録素材を選ぶか、別の背景を選んでください。'};
 function control([k,name,type,def,level=0]){
  const body=typeof type==='boolean'?'<input type="checkbox" '+(type?'checked':'')+'> '+name:name+(type==='text'?'<textarea rows="2" maxlength="350">'+def+'</textarea>':Array.isArray(type)?'<input type="number" required min="'+type[0]+'" max="'+type[1]+'" value="'+def+'">':'<select>'+options(type)+'</select>');
  return '<label data-tier="'+level+'" class="'+(type==='text'?'wide':typeof type==='boolean'?'toggle':'')+'">'+body.replace(/<(input|textarea|select)/,'<$1 id="film-'+k+'"')+'</label>';
@@ -66,7 +66,7 @@ export function initCinema({api,get,render,message,dirty}){
  '<div class="film-actions"><button id="film-plan">AIで絵コンテを作る（API利用）</button><button class="secondary" id="film-import">下の採用台本を取り込む</button></div>'+
  '<p class="help">AI作成・取り込みで下のカットを置き換えます。手入力の場合はタイトルから始めてください。3Dのプリセットは抽象背景です。操作画面、実物、比較結果を説明するカットには、共通編集に登録した画像・動画を選んでください。素材は背景の設定に優先します。</p>'+
  '<div id="film-list"></div><div class="film-actions"><button id="film-add" class="secondary">＋ カット追加</button><button class="secondary" id="film-save">設定とカットを保存</button><span id="film-dirty"></span></div>'+
- '<p id="film-estimate"></p><p id="film-duration-guidance" class="help" role="status" hidden></p><p class="help">本番の読みと声の指示は選択した音声の提供元に送ります。絵コンテ作成と追加のAI検査はOpenAI選択時に利用できます。自動作曲はこのPCのComfyUI（8188）でACE-Stepを使います。登録済みの曲を選べば再生成しません。</p>'+
+ '<p id="film-estimate"></p><p id="film-duration-guidance" class="help" role="status" hidden></p><p class="help">本番の読みと声の指示は選択した音声の提供元に送ります。絵コンテ作成と追加のAI検査はOpenAI選択時に利用できます。既定の伴奏はこのPCの<a href="https://acemusic.ai" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">ACE Music</a> v1 Flash → YuE2（48 kHz・24 bit）です。従来版のACE-StepはComfyUIを使います。登録済みの曲を選べば再生成しません。前回の声を使った再調整でも、未作成のFlash伴奏はこのPCで作曲します。</p>'+
  '<div class="film-actions"><button id="film-render">ナレーション動画を作る（API利用）</button><button class="secondary" id="film-remix" hidden>前回の音声で演出を再調整</button><button class="secondary" id="film-rehearse">仮ナレーションで試写（Windows・APIなし）</button></div></fieldset>'+
  '<div id="film-status"><div class="film-actions"><button class="secondary" id="film-cancel" hidden>処理を中止</button><span id="film-phase" role="status"></span></div><progress id="film-progress" aria-labelledby="film-phase" max="100" hidden></progress><div id="film-transfer" hidden></div></div><p id="film-warning" role="alert"></p>'+
  '<div id="film-result" hidden><h3 id="film-caption"></h3><video id="film-preview" controls playsinline preload="metadata"></video><div class="film-actions"><a id="film-link">動画を開く</a><a id="film-download">MP4を保存</a></div><p id="film-review-result"></p></div>';
@@ -96,8 +96,8 @@ export function initCinema({api,get,render,message,dirty}){
  function plan(){
   const o=Object.fromEntries(fields.map(([k])=>[k,val(f(k))]));
   if(!active)o.review=false;
-  if(o.musicSource!=='ace-step')o.musicAsset='';
-  f('musicAsset').disabled=!o.bgm||o.musicSource!=='ace-step';
+  if(o.musicSource==='builtin')o.musicAsset='';
+  f('musicAsset').disabled=!o.bgm||o.musicSource==='builtin';
   if(!o.imageModel||catalog&&!catalog.images.includes(o.imageModel))delete o.imageModel;
   return {title:f('title').value.trim(),brief:f('brief').value,options:o,cuts:cuts()};
  }
@@ -115,7 +115,7 @@ export function initCinema({api,get,render,message,dirty}){
   guidance.textContent=guidance.hidden?'':'完成尺の上限は'+(CINEMA_MAX_SECONDS/60)+'分です。実際の発話速度により見積もりは変わります。上限に近い台本は章ごとに分けてください。';
  }
  function musicChoices(wanted){
-  const choices={'':'自動作曲（ComfyUI）'};
+  const choices={'':'自動作曲（選択した伴奏）'};
   for(const a of get().production?.assets||[])if(/\.(mp3|wav)$/.test(a.file))choices[a.file]=a.name||a.file.slice(0,12);
   list(f('musicAsset'),choices,wanted);
  }
@@ -195,6 +195,7 @@ export function initCinema({api,get,render,message,dirty}){
    for(const n of root.querySelectorAll('input[type=number]'))if(!n.reportValidity())return;
    if(op!=='save'&&op!=='rehearse'&&op!=='remix'&&!s.keyConfigured){warn(new Error('API_KEY_REQUIRED'));$('api-settings').open=true;return}
   }
+  if(save&&s.cinema?.flashHQ!==true&&plan().options.musicSource.startsWith('ace-flash')){message('このサーバーは更新前です。制作を保存したまま、更新版の起動バッチから新しい画面を開いてください。');return}
   const request={projectId:s.projectId,version:rev,op,consent:['setup','plan','render','rehearse','remix'].includes(op),plan:save?plan():undefined,...(op==='choose'?{options:plan().options}:{})};
   if(op!=='detect'){busy=true;supplier.disabled=true;f('editor').disabled=f('controls').disabled=true;f('warning').textContent=''}
   try{

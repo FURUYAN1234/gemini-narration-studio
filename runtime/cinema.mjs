@@ -5,6 +5,7 @@ import {mkdir,readFile,writeFile,stat,rename,copyFile,readdir} from 'node:fs/pro
 import {atomicWrite} from './atomic-write.mjs';
 import {hyperframesInstallation} from './hyperframes-runtime.mjs';
 import {findBlender,renderStage,run,setupBlender} from './blender.mjs';
+import {prepareFlash} from './flash.mjs';
 import {prepareAce} from './ace-step.mjs';
 import {MODELS,VOICES,wavInfo} from './core.mjs';
 import {readPlan,estimate,resolveCut,OPTIONS} from './cinema-options.mjs';
@@ -42,7 +43,7 @@ export class Cinema {
   return this;
  }
  movie(){return path.join(this.dir,this.result.id,'movie.mp4')}
- info(){return {...this.state,geminiModels:MODELS,geminiVoices:VOICES,revision:digest(this.plan||null),plan:this.plan,estimate:this.plan?estimate(this.plan):null,result:this.result||null,blender:this.blender?.version||null}}
+ info(){return {...this.state,flashHQ:true,geminiModels:MODELS,geminiVoices:VOICES,revision:digest(this.plan||null),plan:this.plan,estimate:this.plan?estimate(this.plan):null,result:this.result||null,blender:this.blender?.version||null}}
  cancel(){this.controller?.abort()}
  async save(plan){
   await mkdir(this.dir,{recursive:true});
@@ -131,11 +132,16 @@ export class Cinema {
   const cache=path.join(this.dir,'cache'),out=path.join(this.dir,id);
   await mkdir(cache,{recursive:true});await mkdir(out,{recursive:true});
   const ff=(cwd,args)=>run(ffmpeg,['-nostdin','-hide_banner','-v','error','-y',...args],{cwd,signal});
-  const ace=options.bgm&&options.musicSource==='ace-step'
-   ?await prepareAce({production:this.production,options,cache,signal,report,localOnly:preview||reuseOnly,seconds:estimate(plan).duration}):null;
-  if(ace){
-   try{await ff(out,['-xerror','-i',ace.file,'-map','0:a:0','-f','null','-'])}
+  const musicOptions={production:this.production,options,cache,signal,report,localOnly:preview||reuseOnly,seconds:estimate(plan).duration};
+  const composeFlash=options.bgm&&options.musicSource.startsWith('ace-flash')&&!options.musicAsset;
+  const validateTrack=async track=>{
+   try{await ff(out,['-xerror','-i',track.file,'-map','0:a:0','-f','null','-'])}
    catch{signal.throwIfAborted();fail('ACE_AUDIO_INVALID')}
+  };
+  let ace=null;
+  if(options.bgm&&options.musicSource!=='builtin'&&!composeFlash){
+   ace=await prepareAce(musicOptions);
+   await validateTrack(ace);
   }
   const shots=[],durations=[],cues=[],blends=[];
   let elapsed=0,totalFrames=0,guideVoice;
@@ -199,13 +205,18 @@ export class Cinema {
    }
    await copyFile(file,path.join(out,no+'.mp4'));shots.push('file '+no+'.mp4\nduration '+sec.toFixed(6));
   }
+  if(composeFlash){
+   // Use measured speech and final shot durations, including the title and end hold.
+   ace=await prepareFlash({...musicOptions,plan,seconds:elapsed,localOnly:preview,report:text=>report(text,90)});
+   await validateTrack(ace);
+  }
   report('BGM と効果音をミックスしています',91);
   await writeFile(path.join(out,'cuts.txt'),shots.join('\n')+'\n');
   await writeFile(path.join(out,'music.wav'),score(elapsed+.05,{...options,bgm:options.bgm&&!ace,fadeSeconds:1.3},cues));
   const music=ace?'[2:a]aresample=48000,atrim=duration='+elapsed+',asetpts=PTS-STARTPTS,volume='+options.volume/100*0.38+',afade=t=out:st='+Math.max(0,elapsed-1.6)+':d=1.3[ace];[bed][ace]amix=inputs=2:duration=first:normalize=0[back];':'';
   await ff(out,['-f','concat','-safe','1','-i','cuts.txt','-i','music.wav',...(ace?['-stream_loop','-1','-i',ace.file]:[]),'-filter_complex',
    '[0:a]aresample=async=1:first_pts=0,volume=1.12[voice];[1:a]volume=0.46[bed];'+music+'[voice]'+(ace?'[back]':'[bed]')+'amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.92:latency=1[mix]',
-   '-map','0:v','-map','[mix]','-t',elapsed.toFixed(6),'-c:v','copy','-c:a','aac','-b:a','192k','-movflags','+faststart','movie.mp4']);
+   '-map','0:v','-map','[mix]','-t',elapsed.toFixed(6),'-c:v','copy','-c:a','aac','-b:a',options.musicSource==='ace-flash-hq'?'320k':'192k','-movflags','+faststart','movie.mp4']);
   report('全フレームと音声を検査しています',95);
   const movie=path.join(out,'movie.mp4');
   await fullDecodeVideo(ffmpeg,movie,{signal});
