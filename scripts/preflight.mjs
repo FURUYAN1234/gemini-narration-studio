@@ -5,6 +5,7 @@ import {execFileSync} from 'node:child_process';
 import {SAMPLE_SETTINGS,previewFingerprint,wavInfo} from '../runtime/core.mjs';
 import {validateAsset} from '../runtime/production.mjs';
 const effectFiles = [
+  'runtime/ffmpeg-skill.mjs','runtime/ffmpeg-skill-host.mjs','runtime/ui/ffmpeg-skill.mjs',
   'LICENSE-ACE-Music.txt','Setup-Music.cmd',
   'runtime/narration_flash.py','runtime/narration_yue.py','runtime/setup_music.py','runtime/flash.mjs',
   ...['README.md','FX-NOTICE.md','Render-3D.cmd','render.mjs','fx_bake.py','fx_worker.py',
@@ -20,7 +21,7 @@ export function allowedFile(relative) {
   if(relative==='public/narrated-video-maker-walkthrough-v2.0.1.ja.vtt')return true;
   if(['docs/assets/demo-site-button.png','docs/assets/demo-site-button.svg','docs/assets/local-download-banner.png','docs/assets/manual-pdf-banner.png'].includes(relative))return true;
   if(/^scripts\/hyperframes-runtime\/package(-lock)?\.json$/.test(relative))return true;
-  return /^(package(-lock)?\.json|\.gitignore|\.gitattributes|start_narration_studio\.bat|launch\.mjs|LICENSE|index\.html|public\/LICENSE\.txt|README\.md|THIRD_PARTY_NOTICES\.md|scripts\/(bootstrap\.ps1|[^/]+\.mjs|recording-runtime\/package(-lock)?\.json)|tests\/[^/]+\.test\.mjs|docs\/(narration-(?:(?:api|openai)-)?guide\.pdf|manuals\/(?:build_api_guide\.py|update_operation_guide\.py|api_guide_content\.json|README\.md)|deploy\.md|publication\.md|note-draft\.md|licenses\/(?:previous-notices\.md|furu-application-terms-2026-10-08\.txt)|releases\/v\d+\.\d+\.\d+\.md|screenshots\/[A-Za-z0-9_-]+(?:\.\d+){0,2}\.(png|jpg|jpeg|webp))|runtime\/stage\.py|runtime\/[^/]+\.(mjs|tsx)|runtime\/tests\/[^/]+\.test\.mjs|runtime\/ui\/(app\.mjs|cinema-panel\.mjs|promo-tools\.mjs|index\.html|style\.css|mcp-guide\.html)|mcp\/(server\.mjs|skill-archive\.mjs|skills\/narrated-video-production\/(SKILL\.md|agents\/openai\.yaml|3D\.md|shared_3d\.py|tools\.json))|runtime\/vendor\/[A-Za-z0-9_.\/-]+)$/.test(relative);
+  return /^(package(-lock)?\.json|\.gitignore|\.gitattributes|start_narration_studio\.bat|launch\.mjs|LICENSE|index\.html|public\/LICENSE\.txt|README\.md|THIRD_PARTY_NOTICES\.md|scripts\/(bootstrap\.ps1|[^/]+\.mjs|recording-runtime\/package(-lock)?\.json)|tests\/[^/]+\.test\.mjs|docs\/(narration-(?:(?:api|openai)-)?guide\.pdf|manuals\/(?:build_api_guide\.py|update_operation_guide\.py|api_guide_content\.json|README\.md)|deploy\.md|publication\.md|note-draft\.md|licenses\/(?:previous-notices\.md|furu-application-terms-2026-10-08\.txt)|releases\/v\d+\.\d+\.\d+\.md|screenshots\/[A-Za-z0-9_-]+(?:\.\d+){0,2}\.(png|jpg|jpeg|webp))|runtime\/stage\.py|runtime\/[^/]+\.(mjs|tsx)|runtime\/tests\/[^/]+\.test\.mjs|runtime\/ui\/(app\.mjs|cinema-panel\.mjs|ffmpeg-skill\.mjs|promo-tools\.mjs|index\.html|style\.css|mcp-guide\.html)|mcp\/(server\.mjs|skill-archive\.mjs|skills\/narrated-video-production\/(SKILL\.md|agents\/openai\.yaml|3D\.md|shared_3d\.py|tools\.json))|runtime\/vendor\/[A-Za-z0-9_.\/-]+)$/.test(relative);
 }
 export function validateDependencyAudit(result) {
   const counts=result?.metadata?.vulnerabilities;

@@ -24,6 +24,8 @@
 </ul>
 <h2>紹介動画のHyperFrames書き出し</h2>
 <p>Windowsのアプリフォルダーで <code>start_narration_studio.bat --install-hyperframes --setup-only</code> を実行します。同じ版が導入済みなら再利用します。導入後はスタジオを起動し直すと、紹介動画の「自動」でHyperFramesが選ばれます。</p>
+<h2>書き出し済MP4の検査・変換（任意・ffmpeg-skill 5.6.7）</h2>
+<p><code>kajisho5/ffmpeg-skill</code> 5.6.7 は通常起動では自動ダウンロードしません。必要なときだけスタジオ画面の「書き出し済MP4の検査・変換（ffmpeg-skill 5.6.7）」から導入ボタンを押すか、Windowsのアプリフォルダーで <code>start_narration_studio.bat --install-ffmpeg-skill</code>（導入のみ行う場合は <code>start_narration_studio.bat -InstallFfmpegSkill</code> または <code>node runtime/ffmpeg-skill.mjs install</code>）を実行します。導入後は、書き出し済みのMP4に対して音量・形式・同期長の検査、音量調整コピー、9:16余白付きコピーを画面から実行し、出力MP4を開いて保存できます。</p>
 <p><code>studio_render_promo</code> の <code>renderer</code> は <code>auto</code>（省略時）、<code>hyperframes</code>、<code>remotion</code> から選べます。HyperFramesではカットごとに <code>focus</code>（映像枠内の百分率の位置と大きさ、ラベル）、<code>steps</code>（2〜4件）、<code>comparison</code>（ラベルと値の2組）を渡せます。演出を省略すると入力に合う表示を選び、操作録画ではカット内の操作名と時刻を手順の表示に使えます。静止画は <code>frames</code> でフレーム単位の長さを指定でき、録画は <code>holdFrames</code> で末尾の画を保持できます（30 fps）。</p>
 <h2 id="desktop-recording">デスクトップ画面・Windowsアプリの操作動画</h2>
 <p>デスクトップ画面やWindowsアプリの操作も、画面録画を取り込めば、接続したMCPでカット編集・字幕追加・MP4書き出しができます。AIにWindowsアプリを操作させる場合はCodexのComputer Useを使い、映像は画面録画ツールで収録します。</p>

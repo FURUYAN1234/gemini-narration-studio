@@ -69,7 +69,7 @@ export function initCinema({api,get,render,message,dirty}){
  '<p id="film-estimate"></p><p id="film-duration-guidance" class="help" role="status" hidden></p><p class="help">本番の読みと声の指示は選択した音声の提供元に送ります。絵コンテ作成と追加のAI検査はOpenAI選択時に利用できます。既定の伴奏はこのPCの<a href="https://acemusic.ai" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">ACE Music</a> v1 Flash → YuE2（48 kHz・24 bit）です。従来版のACE-StepはComfyUIを使います。登録済みの曲を選べば再生成しません。前回の声を使った再調整でも、未作成のFlash伴奏はこのPCで作曲します。</p>'+
  '<div class="film-actions"><button id="film-render">ナレーション動画を作る（API利用）</button><button class="secondary" id="film-remix" hidden>前回の音声で演出を再調整</button><button class="secondary" id="film-rehearse">仮ナレーションで試写（Windows・APIなし）</button></div></fieldset>'+
  '<div id="film-status"><div class="film-actions"><button class="secondary" id="film-cancel" hidden>処理を中止</button><span id="film-phase" role="status"></span></div><progress id="film-progress" aria-labelledby="film-phase" max="100" hidden></progress><div id="film-transfer" hidden></div></div><p id="film-warning" role="alert"></p>'+
- '<div id="film-result" hidden><h3 id="film-caption"></h3><video id="film-preview" controls playsinline preload="metadata"></video><div class="film-actions"><a id="film-link">動画を開く</a><a id="film-download">MP4を保存</a></div><p id="film-review-result"></p></div>';
+ '<div id="film-result" hidden><h3 id="film-caption"></h3><video id="film-preview" controls playsinline preload="metadata"></video><div class="film-actions"><a id="film-link">動画を開く</a><a id="film-download">MP4を保存</a><button type="button" id="film-ffmpeg-skill" class="secondary">このMP4を検査・変換（ffmpeg-skill）</button></div><p id="film-review-result"></p></div>';
  const f=k=>$('film-'+k),set=(node,v)=>{if(node.type==='checkbox')node.checked=v;else node.value=v??''};
  const val=node=>node.type==='checkbox'?node.checked:node.type==='number'?node.valueAsNumber:node.value;
  function list(node,map,wanted){
@@ -213,7 +213,7 @@ export function initCinema({api,get,render,message,dirty}){
  root.addEventListener('input',()=>{edited=true;display()});
  root.addEventListener('focusin',e=>{if(e.target===f('musicAsset'))musicChoices(e.target.value);if(e.target.dataset.k==='asset')assets(e.target,e.target.value)});
  root.addEventListener('click',e=>{
-  const b=e.target.closest('button');if(!b)return;
+  const b=e.target.closest('button');if(!b||b.id==='film-ffmpeg-skill')return;
   const op=b.id.slice(5),card=b.closest('.film-shot');
   if(card){
    if(b.dataset.op==='up'&&card.previousElementSibling)card.previousElementSibling.before(card);

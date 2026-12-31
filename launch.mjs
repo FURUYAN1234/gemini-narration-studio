@@ -10,13 +10,14 @@ import {ensureHyperframes,hyperframesInstallation} from './runtime/hyperframes-r
 
 export const appRoot = path.dirname(fileURLToPath(import.meta.url));
 export function options(args, home=os.homedir()) {
-  const allowed = new Set(['--no-browser','--setup-only','--install-hyperframes','--resume','--output','--port']);
+  const allowed = new Set(['--no-browser','--setup-only','--install-hyperframes','--install-ffmpeg-skill','--resume','--output','--port']);
   const result={openBrowser:true,setupOnly:false,output:path.join(home,'GeminiNarrationStudio'),port:6181,startupMode:'resume'};
   for(let i=0;i<args.length;i++) {
     const flag=args[i]; if(!allowed.has(flag))throw new Error('UNKNOWN_LAUNCH_OPTION');
     if(flag==='--no-browser')result.openBrowser=false;
     else if(flag==='--setup-only')result.setupOnly=true;
     else if(flag==='--install-hyperframes')result.installHyperframes=true;
+    else if(flag==='--install-ffmpeg-skill')result.installFfmpegSkill=true;
     else if(flag==='--resume')continue; // Keep existing shortcuts and commands working.
     else {
       const value=args[++i]; if(!value||value.startsWith('--'))throw new Error('MISSING_LAUNCH_VALUE');
@@ -63,6 +64,15 @@ export async function preparePromoRuntime(required=false,{
     console.warn('NARRATION_HYPERFRAMES_SETUP_UNAVAILABLE '+code+'：紹介動画はRemotionを使用します。接続や権限を確認し、次回起動時に再試行できます。');
     return null;
   }
+}
+export async function installFfmpegSkillRuntime({
+  root=appRoot,
+  run=runNode,
+  script=path.join(root,'runtime','ffmpeg-skill.mjs'),
+}={}) {
+  try { await access(script); } catch { throw new Error('FFMPEG_SKILL_UNAVAILABLE'); }
+  await run(script,['install'],root);
+  console.log('NARRATION_FFMPEG_SKILL_INSTALLED');
 }
 export async function ensureSetup(root=appRoot) {
   const pkg=JSON.parse(await readFile(path.join(root,'package.json'),'utf8'));
@@ -121,10 +131,12 @@ export async function launch(args=process.argv.slice(2),home=os.homedir()) {
   if(config.setupOnly){
     await ensureSetup();
     await preparePromoRuntime(config.installHyperframes);
+    if(config.installFfmpegSkill)await installFfmpegSkillRuntime();
     await prepareRecording();
     console.log('NARRATION_STUDIO_SETUP_READY');
     return;
   }
+  if(config.installFfmpegSkill)await installFfmpegSkillRuntime();
   const identity=await runtimeIdentity();
   if(await existingStudio(config.port,config.output,identity)) {
     const url='http://127.0.0.1:'+config.port;

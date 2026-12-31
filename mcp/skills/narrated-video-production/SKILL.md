@@ -124,3 +124,7 @@ From the app root, run node Render-3D/render.mjs status. Use preview with a scen
 寸法を指定した部品にはSculta、表面の傷や粗さにはMaterial Maker、可動部をコードで組む場合はimg2threejsを検討。PartCrafterの部品分割とImage to Sculptの輪郭比較は依存環境が整っている場合に使う。裏面、欠け、独立した破片、材質を複数方向から確認する。PNGまたはレンダリング済みのMP4を素材として登録し、確定したカットに割り当てる。GLBを画像として渡さない。字幕の余白、ナレーションと見せ場の時刻を確認する。
 
 見本があれば同じ構図で試写し、縮小表示で輪郭、等倍で接地と反射を比べる。最も目立つ差を一つ直して同条件で再確認し、悪化したら変更前を残す。ループ指定では開始S、長さNのときSとS+Nを比較し、書き出しはSからS+N−1まで。境界前後の速度と光の連続性、最終ファイルの通し再生も確認する。
+
+## 書き出し済MP4の検査・変換（任意・ffmpeg-skill 5.6.7）
+
+`kajisho5/ffmpeg-skill` 5.6.7 は任意の書き出し後ツールであり、通常起動では自動ダウンロードしない。必要な場合のみ利用者の明示操作でアプリ画面の「書き出し済MP4の検査・変換（ffmpeg-skill 5.6.7）」の導入ボタン、または起動バッチ（`start_narration_studio.bat --install-ffmpeg-skill` / `-InstallFfmpegSkill`、`node runtime/ffmpeg-skill.mjs install`）から導入する。導入後は通常制作・映像スタジオ・短い紹介動画で書き出したMP4に対し、`check`（音量・形式・同期長検査）、`normalize`（音量調整コピー）、`vertical`（9:16余白付きコピー）を実行できる。元の書き出し済MP4は上書きせず保持し、出力MP4はアプリ画面から再生・別タブ表示・保存して確認する。

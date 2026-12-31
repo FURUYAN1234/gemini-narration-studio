@@ -1,4 +1,4 @@
-param([switch]$PrepareHyperframesFfmpeg,[Parameter(ValueFromRemainingArguments=$true)][string[]]$LaunchArgs)
+param([switch]$PrepareHyperframesFfmpeg,[switch]$InstallFfmpegSkill,[Parameter(ValueFromRemainingArguments=$true)][string[]]$LaunchArgs)
 
 $ErrorActionPreference = 'Stop'
 
@@ -134,6 +134,14 @@ if ($MyInvocation.InvocationName -ne '.') {
         if ($PrepareHyperframesFfmpeg) {
             Initialize-HyperFramesFFmpeg
             exit 0
+        }
+        if ($InstallFfmpegSkill) {
+            $studioNode = Get-StudioNode
+            $env:PATH = (Split-Path -Parent $studioNode) + ';' + $env:PATH
+            $skillScript = Join-Path (Split-Path -Parent $PSScriptRoot) 'runtime\ffmpeg-skill.mjs'
+            if (-not (Test-Path -LiteralPath $skillScript -PathType Leaf)) { throw 'FFMPEG_SKILL_UNAVAILABLE' }
+            & $studioNode $skillScript 'install'
+            exit $LASTEXITCODE
         }
         $studioNode = Get-StudioNode
         $env:PATH = (Split-Path -Parent $studioNode) + ';' + $env:PATH

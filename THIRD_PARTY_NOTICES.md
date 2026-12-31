@@ -42,3 +42,9 @@ The [YuE2 weights](https://huggingface.co/Comfy-Org/YuE2/blob/8be617d5d24ce2fc5b
 ## 3D renderer / 3D描画
 
 [Components and limitations / 構成と制限](Render-3D/FX-NOTICE.md) · [License texts / 許諾文](Render-3D/assets/LICENSE-fx.txt)
+
+## ffmpeg-skill
+
+- `kajisho5/ffmpeg-skill` 5.6.7: MIT License, Copyright © 2026 kajisho5. Video-editing/takes presets, grading thresholds, and editing conventions adapted from `browser-use/video-use` (MIT License, Copyright © 2026 Browser Use).
+- Optional tool. Not downloaded automatically at startup; installed only on explicit user action from the app UI or the launch batch (`start_narration_studio.bat --install-ffmpeg-skill` / `-InstallFfmpegSkill` / `node runtime/ffmpeg-skill.mjs install`). If a compatible FFmpeg/ffprobe is not found on Windows x64, explicit installation also downloads Gyan's FFmpeg 9.1 Windows essentials build (SHA-256 verified) into the per-user folder; bundled studio FFmpeg is passed as fallback when running.
+- 任意の書き出し後MP4検査・変換ツールです。通常起動では自動ダウンロードしません。アプリ画面または起動バッチからの明示操作で導入した場合にのみ利用します。

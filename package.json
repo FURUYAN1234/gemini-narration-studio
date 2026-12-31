@@ -1,6 +1,6 @@
 {
   "name": "gemini-narration-studio",
-  "version": "2.1.1",
+  "version": "2.1.2",
   "private": true,
   "type": "module",
   "engines": {
@@ -24,7 +24,7 @@
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "remotion": "4.0.549",
-    "ws": "8.23.0",
+    "ws": "8.23.4",
     "zod": "4.6.6"
   },
   "overrides": {
@@ -35,7 +35,8 @@
     },
     "css-loader": {
       "semver": "7.8.6"
-    }
+    },
+    "ws": "8.23.4"
   },
   "license": "MIT",
   "description": "Narrated Video Maker / ナレーション動画メーカー: Windowsで素材と台本から声・字幕・BGM付き動画を作成"

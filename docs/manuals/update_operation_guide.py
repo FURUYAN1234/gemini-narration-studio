@@ -17,6 +17,9 @@ marker = 'narration-emergency-stop-supplement'
 source = PdfReader(guide)
 supplement_count = int(source.metadata.get('/SupplementPages', 1)) if source.metadata.get('/Subject') == marker else 0
 count = len(source.pages) - supplement_count
+# 2.1.1 appended a separate 3D page without changing SupplementPages.
+if count == 5 and '3D素材と高音質の伴奏' in source.pages[4].extract_text() and '3D素材を挿入する' in source.pages[-1].extract_text():
+    count -= 1
 old = pdfium.PdfDocument(guide)
 before = [hashlib.sha256(old[i].render(scale=.5).to_pil().tobytes()).hexdigest() for i in range(count)]
 old.close()
@@ -56,6 +59,32 @@ builder['DATA']['manual'] = [{
     ],
 }]
 builder['DATA']['manual'].extend(builder['DATA']['openai_manual'])
+builder['DATA']['manual'].append({
+    'title':'3D素材を挿入する',
+    'lead':'制作スキルから必要なツールだけを用意します。',
+    'blocks':[
+        ['heading','制作スキルを取得'],
+        ['text','画面上部から制作スキルの ZIP を保存して展開します。Windows x64 と Python 3.10 以上で使えます。別の動画アプリは不要です。'],
+        ['heading','ツールの準備'],
+        ['text','narrated-video-production フォルダーで端末を開きます。python shared_3d.py status で容量を確認します。python shared_3d.py install sculta で約 7.3 MB のツールを取得します。'],
+        ['heading','画像を作る'],
+        ['text','python shared_3d.py sample を実行し、表示されたフォルダーを開きます。flange.png が確認用の部品画像です。GLB は 3D 編集用に保持します。'],
+        ['heading','カットに割り当てる'],
+        ['text','画像を素材に追加し、使うカットに割り当てます。動く映像には MP4 を使います。字幕が部品を隠さないか、音声と表示のタイミングが合っているか確認します。'],
+    ],
+})
+builder['DATA']['manual'].append({
+    'title':'完成したMP4を検査・調整する',
+    'lead':'書き出した作品を残し、必要なコピーだけを作ります。',
+    'blocks':[
+        ['heading','一度だけ導入する'],
+        ['text','「書き出し済MP4の検査・変換」を開き、ffmpeg-skill 5.6.7 の導入ボタンを押します。起動バッチに --install-ffmpeg-skill を指定しても導入できます。Windows x64で約12 MB、対応するFFmpegがない場合はさらに約120 MBを取得します。'],
+        ['heading','映像と音声を検査する'],
+        ['text','通常制作、映像スタジオ、短い紹介動画から書き出したMP4を選びます。無音や静止が意図どおりか、表示された時間帯を再生します。音声と映像の長さの比較だけでは口の動きや字幕のずれは分かりません。'],
+        ['heading','別のファイルに保存する'],
+        ['text','音量調整は完成後の音声全体を −14 LUFS に近づけます。縦動画は元の画角を保って余白を足し、1080 × 1920 に変換します。どちらも元の動画から作ります。再生して確認し、画面を閉じる前に保存してください。'],
+    ],
+})
 supplement, layout = builder['build']('manual')
 report = builder['verify'](supplement, layout)
 writer = PdfWriter()

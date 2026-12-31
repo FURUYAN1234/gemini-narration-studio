@@ -21,11 +21,12 @@ import {preparePromo,promoVisual,promoVoice} from './promo.mjs';
 import {captureRecording,normalizeRecording,videoDuration} from './demo-recording.mjs';
 import {Cinema} from './cinema.mjs';
 import {makeSkillArchive} from '../mcp/skill-archive.mjs';
+import {FFMPEG_SKILL_ACTIONS,FFMPEG_SKILL_TARGETS,isPathInside,loadFfmpegSkillModule,normalizeSkillStatus,outputDownloadName,resolveBundledFfmpegDir,validateSkillOutputPath} from './ffmpeg-skill-host.mjs';
 
 const here=path.dirname(fileURLToPath(import.meta.url));
 const json=(res,status,data)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(data));};
 async function body(req,limit=2_000_000){let bytes=0,parts=[];for await(const chunk of req){bytes+=chunk.length;if(bytes>limit)throw new Error('BODY_TOO_LARGE');parts.push(chunk);}return JSON.parse(Buffer.concat(parts).toString('utf8'));}
-export async function startServer({session,port=6181,startupMode='resume',fixedProjectId,sampleDir=path.join(session.outputDir,'..','voice-samples'),bundledSampleDir=path.join(here,'vendor','voice-samples'),videoRendererRoot,downloadsDir,videoRunner,launcherStatus,musicFactory,recording,hyperframes}) {
+export async function startServer({session,port=6181,startupMode='resume',fixedProjectId,sampleDir=path.join(session.outputDir,'..','voice-samples'),bundledSampleDir=path.join(here,'vendor','voice-samples'),videoRendererRoot,downloadsDir,videoRunner,launcherStatus,musicFactory,recording,hyperframes,ffmpegSkill}) {
   if(!['new','resume'].includes(startupMode))throw new Error('INVALID_STARTUP_MODE');
   const root=session.outputDir,projectsDir=path.join(root,'projects'),pointer=path.join(root,'active-project.json');
   await mkdir(projectsDir,{recursive:true});if(path.dirname(await realpath(projectsDir))!==await realpath(root))throw new Error('INVALID_PROJECT');const projectPattern=/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
@@ -67,7 +68,7 @@ export async function startServer({session,port=6181,startupMode='resume',fixedP
   const filmBusy=()=>cinema.state.running||cinema.locked;
   const filmAction=async(input,remote)=>{
     if(!['status','cancel'].includes(input.op)){
-      if(inputBusy||session.busy||video.status(session.revision()).running||promo.state.running||recordingJob)throw new Error('BUSY');
+      if(skillBusy||inputBusy||session.busy||video.status(session.revision()).running||promo.state.running||recordingJob)throw new Error('BUSY');
       if(!['catalog','detect'].includes(input.op))production.assertWritable();
     }
     if(remote&&input.op==='cancel'&&!cinema.mcp)throw new Error('NOT_MCP_RENDER');
@@ -76,12 +77,43 @@ export async function startServer({session,port=6181,startupMode='resume',fixedP
   let mcpAllowed=false,mcpAttached=false,mcpRender=null,mcpGrant=0;
   const promoStatus=()=>({...promo.status(promo.state.result?.revision),hyperframesVersion:hyperframes?.version||null});
   const mcpStatus=()=>({allowed:mcpAllowed,attached:mcpAttached,projectId,ownsRender:!!mcpRender&&mcpRender.target.completion===mcpRender.completion&&mcpRender.target.state.running});
-  const samples=await new VoiceSamples([sampleDir,bundledSampleDir]).load();let inputBusy=false,sampleProgress=null,bankCanceled=false,bankError=null,narrationStage=null,narrationError=null,narrationCanceled=false;
+  const samples=await new VoiceSamples([sampleDir,bundledSampleDir]).load();let inputBusy=false,skillController=null,skillBusy=false,sampleProgress=null,bankCanceled=false,bankError=null,narrationStage=null,narrationError=null,narrationCanceled=false;
+  const skillOutputs=new Map();
+  const getSkillStatus=async()=>{
+    const mod=await loadFfmpegSkillModule(ffmpegSkill);
+    if(!mod)return {...normalizeSkillStatus(null,false),busy:skillBusy};
+    return {...normalizeSkillStatus(await mod.skillStatus(),true),busy:skillBusy};
+  };
+  const resolveExportedMp4=async(target,input)=>{
+    if(target==='video'){
+      const saved=video.status(session.revision(),production.finalInputsHash()).result;
+      if(!saved)throw new Error('VIDEO_NOT_READY');
+      if(input.file&&input.file!==saved.file)throw new Error('STALE_REVISION');
+      await video.media(session.revision());
+      return {inputPath:await realpath(path.join(session.outputDir,'video',saved.file)),baseFilename:saved.filename||'Narration-Video.mp4'};
+    }
+    if(target==='promo'){
+      const saved=promo.state.result;
+      if(!saved)throw new Error('VIDEO_NOT_READY');
+      if(input.file&&input.file!==saved.file)throw new Error('STALE_REVISION');
+      await promo.media(saved.revision);
+      return {inputPath:await realpath(path.join(promo.sourceDir,'video',saved.file)),baseFilename:saved.filename||'product-intro.mp4'};
+    }
+    if(target==='cinema'){
+      const saved=cinema.result;
+      if(!saved)throw new Error('VIDEO_NOT_READY');
+      if(input.id&&input.id!==saved.id)throw new Error('STALE_REVISION');
+      const cinemaRoot=await realpath(cinema.dir),filePath=await realpath(cinema.movie());
+      if(!isPathInside(cinemaRoot,filePath))throw new Error('INVALID_VIDEO_PATH');
+      return {inputPath:filePath,baseFilename:'studio-film.mp4'};
+    }
+    throw new Error('INVALID_FFMPEG_SKILL_TARGET');
+  };
   let fullAudioCache=null,imageProposal=null,authoringProgress=null;
   let recordingJob=null,recordingResult=null,recordingGrant=null,editGrant=null,editState=null;
   const recordingStatus=()=>({setup:recording?.status()||'unavailable',running:!!recordingJob,...recordingResult,edit:editState});
   let token=randomBytes(32).toString('hex'),instanceId=randomBytes(16).toString('hex'),url;
-  const status=()=>{const current=session.status();return {...current,cinema:cinema.info(),mcp:mcpStatus(),promo:promoStatus(),recording:recordingStatus(),authoringProgress:authoringProgress?{...authoringProgress,...(current.progress?.phase?{phase:current.progress.phase}:{})}:null,imageProposal:currentImageProposal(),fullAudioRevision:narrationSignature(current,production.status().pauseSeconds),voiceConfirmed:production.status().voiceConfirmation===previewFingerprint(current.settings)||(production.status().voiceConfirmation===undefined&&current.rows.some(r=>r.audioCurrent)),projectId,video:video.status(current.revision,production.finalInputsHash()),voiceGenders:VOICE_GENDERS,sampleSettings:session.supplier==='openai'?[]:SAMPLE_SETTINGS,titleReadingPreparationRequired:titleReadingPreparationRequired(),rows:current.rows.map(row=>{const ready=row.id===production.status().bookends?.titleRowId?isHiraganaReading(row.speech):isScriptReadingReady(row),candidate={...row,reviewed:row.reviewed&&ready};return {...candidate,readingPreparationRequired:!ready,...production.cutInfo(candidate)};}),busy:session.busy||inputBusy,error:narrationError||bankError||session.error,progress:narrationStage?{...current.progress,phase:narrationStage}:current.progress,instanceId,resumed,adoptionError,unsavedDraft,production:production.status(),productionRevision:production.finalInputsHash(),musicCurrent:production.status().musicEnabled===false||!production.status().music||production.status().music.signature===musicSignature(current),samples:samples.status(),sampleProgress,sampleLibraryTotal:SAMPLE_SETTINGS.length};};
+  const status=()=>{const current=session.status();return {...current,cinema:cinema.info(),mcp:mcpStatus(),promo:promoStatus(),recording:recordingStatus(),authoringProgress:authoringProgress?{...authoringProgress,...(current.progress?.phase?{phase:current.progress.phase}:{})}:null,imageProposal:currentImageProposal(),fullAudioRevision:narrationSignature(current,production.status().pauseSeconds),voiceConfirmed:production.status().voiceConfirmation===previewFingerprint(current.settings)||(production.status().voiceConfirmation===undefined&&current.rows.some(r=>r.audioCurrent)),projectId,video:video.status(current.revision,production.finalInputsHash()),voiceGenders:VOICE_GENDERS,sampleSettings:session.supplier==='openai'?[]:SAMPLE_SETTINGS,titleReadingPreparationRequired:titleReadingPreparationRequired(),rows:current.rows.map(row=>{const ready=row.id===production.status().bookends?.titleRowId?isHiraganaReading(row.speech):isScriptReadingReady(row),candidate={...row,reviewed:row.reviewed&&ready};return {...candidate,readingPreparationRequired:!ready,...production.cutInfo(candidate)};}),skillBusy,busy:session.busy||inputBusy||skillBusy,error:narrationError||bankError||session.error,progress:narrationStage?{...current.progress,phase:narrationStage}:current.progress,instanceId,resumed,adoptionError,unsavedDraft,production:production.status(),productionRevision:production.finalInputsHash(),musicCurrent:production.status().musicEnabled===false||!production.status().music||production.status().music.signature===musicSignature(current),samples:samples.status(),sampleProgress,sampleLibraryTotal:SAMPLE_SETTINGS.length};};
   function makeImageProposal(scenes,rows){
     if(!Array.isArray(scenes)||scenes.length!==rows.length)throw new Error('INVALID_IMAGE_PLAN');
     const assets=production.status().assets,provided=production.status().brief.assetMode==='provided';
@@ -121,7 +153,7 @@ export async function startServer({session,port=6181,startupMode='resume',fixedP
     const outputDir=await projectPath(id),next=await session.openRelated(outputDir,{fresh});
     const nextProduction=await ProductionInputs.open(outputDir),nextVideo=await StudioVideo.open({sourceDir:outputDir,rendererRoot,downloadsDir,runner:videoRunner});
     await atomicWrite(pointer,JSON.stringify({id}));session=next;production=nextProduction;video=nextVideo;projectId=id;bankError=null;sampleProgress=null;narrationError=null;narrationStage=null;narrationCanceled=false;
-    imageProposal=null;fullAudioCache=null;token=randomBytes(32).toString('hex');instanceId=randomBytes(16).toString('hex');unsavedDraft=null;resumed=!fresh;adoptionError=null;promo=await openPromo();cinema=await new Cinema(session,production).open();recordingResult=null;editState=null;allowMcp(false);await recoverAdoption();
+    skillOutputs.clear();imageProposal=null;fullAudioCache=null;token=randomBytes(32).toString('hex');instanceId=randomBytes(16).toString('hex');unsavedDraft=null;resumed=!fresh;adoptionError=null;promo=await openPromo();cinema=await new Cinema(session,production).open();recordingResult=null;editState=null;allowMcp(false);await recoverAdoption();
   };
   const titleReadingPreparationRequired=()=>{
     const current=session.status(),{brief,bookends}=production.status(),prepared=brief.titleReading;
@@ -141,7 +173,7 @@ export async function startServer({session,port=6181,startupMode='resume',fixedP
   };
   const reviewedManifest=async()=>{assertAdopted();assertReadyReadings();if(session.busy||inputBusy)throw new Error('BUSY');production.assertNoCorrections();production.assertCutsConfirmed(session.status().rows);production.assertFinalization(session.status());return session.exportManifest();};
   const startPromo=async input=>{
-    if(session.busy||inputBusy||video.state.running||promo.state.running)throw new Error('BUSY');
+    if(skillBusy||session.busy||inputBusy||video.state.running||promo.state.running)throw new Error('BUSY');
     if(input.projectId!==projectId||input.productionRevision!==production.finalInputsHash())throw new Error('STALE_REVISION');
     inputBusy=true;
     try{
@@ -155,7 +187,7 @@ export async function startServer({session,port=6181,startupMode='resume',fixedP
     finally{inputBusy=false;}
   };
   const assertRecordingIdle=()=>{
-    if(inputBusy||session.busy||video.state.running||promo.state.running)throw new Error('BUSY');
+    if(skillBusy||inputBusy||session.busy||video.state.running||promo.state.running)throw new Error('BUSY');
     production.assertWritable();
   };
   const startRecording=input=>{
@@ -255,6 +287,22 @@ export async function startServer({session,port=6181,startupMode='resume',fixedP
         }
         if(route==='/api/bootstrap')return json(res,200,{token,instanceId});
         if(route==='/api/status')return json(res,200,{...status(),audioInspection:{available:true,model:INSPECTION_MODEL,maxAudioBytes:10_000_000}});
+        if(route==='/api/ffmpeg-skill/status')return json(res,200,await getSkillStatus());
+        if(route==='/api/ffmpeg-skill-output'){
+          const params=new URL(req.url,url).searchParams,id=params.get('id')||'';
+          if(!/^[a-f0-9-]{36}$/.test(id)||!skillOutputs.has(id))return json(res,404,{error:'VIDEO_NOT_FOUND'});
+          const entry=skillOutputs.get(id),projectRoot=await realpath(session.outputDir);
+          const actual=await realpath(entry.path).catch(()=>null);
+          if(!actual||actual!==entry.path||!isPathInside(projectRoot,actual))return json(res,404,{error:'VIDEO_NOT_FOUND'});
+          const size=(await stat(actual)).size;
+          let range;try{range=mediaRange(req.headers.range,size);}catch{res.writeHead(416,{'Content-Range':'bytes */'+size});return res.end();}
+          const start=range.start,end=range.end;
+          res.setHeader('Content-Type','video/mp4');res.setHeader('Accept-Ranges','bytes');
+          if(params.has('download'))res.setHeader('Content-Disposition',`attachment; filename="ffmpeg-skill-output.mp4"; filename*=UTF-8''${encodeURIComponent(entry.filename)}`);
+          if(range.partial)res.setHeader('Content-Range','bytes '+start+'-'+end+'/'+size);
+          res.writeHead(range.partial?206:200,{'Content-Length':end-start+1});
+          const {createReadStream}=await import('node:fs');const stream=createReadStream(actual,{start,end});res.on('close',()=>stream.destroy());stream.on('error',()=>res.destroy());stream.pipe(res);return;
+        }
         if(route==='/api/production')return json(res,200,production.status());
         if(route==='/api/themes')return json(res,200,await Promise.all(THEME_NAMES.map(themeTokens)));
         if(route==='/api/launcher-status'&&launcherStatus)return json(res,200,launcherStatus);
@@ -283,7 +331,7 @@ export async function startServer({session,port=6181,startupMode='resume',fixedP
         if(route==='/script-flow.mjs'){res.setHeader('Content-Type','text/javascript; charset=utf-8');return res.end(await readFile(path.join(here,'script-flow.mjs')));}
         if(route==='/cinema-timing.mjs'){res.setHeader('Content-Type','text/javascript; charset=utf-8');return res.end(await readFile(path.join(here,'cinema-timing.mjs')));}
         if(route==='/motion.mjs'){res.setHeader('Content-Type','text/javascript; charset=utf-8');return res.end(await readFile(path.join(here,'motion.mjs')));}
-        const assets={'/cinema-panel.mjs':'cinema-panel.mjs','/':'index.html','/app.mjs':'app.mjs','/promo-tools.mjs':'promo-tools.mjs','/style.css':'style.css'};
+        const assets={'/cinema-panel.mjs':'cinema-panel.mjs','/ffmpeg-skill.mjs':'ffmpeg-skill.mjs','/':'index.html','/app.mjs':'app.mjs','/promo-tools.mjs':'promo-tools.mjs','/style.css':'style.css'};
         if(assets[route]){res.setHeader('Content-Type',route==='/'?'text/html; charset=utf-8':route.endsWith('.mjs')?'text/javascript; charset=utf-8':'text/css; charset=utf-8');return res.end(await readFile(path.join(here,'ui',assets[route])));}
         if(/^\/samples\/[a-f0-9]{64}\.wav$/.test(route)){res.setHeader('Content-Type','audio/wav');return res.end(await samples.read(route.slice(9,-4)));}
         if(route==='/api/music-audio'){const music=production.status().music;if(!music)return json(res,404,{error:'MUSIC_REQUIRED'});production.assertMusicCurrent(session.status());res.setHeader('Content-Type',music.file.endsWith('.wav')?'audio/wav':'audio/mpeg');return res.end(await production.readAsset(music.file));}
@@ -312,12 +360,69 @@ export async function startServer({session,port=6181,startupMode='resume',fixedP
         if(!String(req.headers['content-type']||'').startsWith('application/json'))throw new Error('JSON_REQUIRED');
         const data=await body(req,180000);if(token!==expected.toString()||data.projectId!==projectId)throw new Error('STALE_REVISION');
         if(route==='/api/cinema')return json(res,200,await filmAction(data,false));
-        if(filmBusy()||inputBusy||session.busy||video.state.running||promo.state.running||recordingJob)throw new Error('BUSY');
+        if(skillBusy||filmBusy()||inputBusy||session.busy||video.state.running||promo.state.running||recordingJob)throw new Error('BUSY');
         production.assertWritable();
         if(data.revision!==session.revision())throw new Error('STALE_REVISION');
         await session.selectSupplier(data.supplier);return json(res,200,status());
       }
       if(filmBusy()&&!['/api/mcp-action','/api/mcp-access','/api/cancel'].includes(route))throw new Error('BUSY');
+      if(['/api/ffmpeg-skill/install','/api/ffmpeg-skill/run'].includes(route)){
+        if(req.headers.origin!==url)return json(res,403,{error:'FFMPEG_SKILL_BROWSER_ONLY'});
+        if(!String(req.headers['content-type']||'').startsWith('application/json'))return json(res,415,{error:'JSON_REQUIRED'});
+        const input=await body(req,16_000);
+        if(token!==expected.toString())return json(res,403,{error:'CSRF_TOKEN_REQUIRED'});
+        if(input.projectId!==projectId)throw new Error('STALE_REVISION');
+        if(skillBusy||inputBusy||session.busy||video.state.running||promo.state.running||filmBusy()||recordingJob)throw new Error('BUSY');
+        skillBusy=true;
+        skillController=new AbortController();
+        const {signal}=skillController;
+        try{
+          const mod=await loadFfmpegSkillModule(ffmpegSkill);
+          if(!mod)throw new Error('FFMPEG_SKILL_UNAVAILABLE');
+          if(route==='/api/ffmpeg-skill/install'){
+            if(input.consent!==true)throw new Error('FFMPEG_SKILL_INSTALL_CONSENT_REQUIRED');
+            const currentStatus=normalizeSkillStatus(await mod.skillStatus(),true);
+            if(!currentStatus.supported)throw new Error('FFMPEG_SKILL_UNSUPPORTED');
+            try{
+              signal.throwIfAborted();
+              const installed=await mod.installSkill({signal});
+              return json(res,200,{...normalizeSkillStatus(installed,true),busy:false});
+            }catch(error){
+              if(signal.aborted)throw new Error("CANCELED");
+              const code=String(error?.message||'');
+              throw new Error(/^[A-Z][A-Z_]+$/.test(code)?code:'FFMPEG_SKILL_INSTALL_FAILED');
+            }
+          }
+          const {target,action}=input;
+          if(!FFMPEG_SKILL_TARGETS.includes(target))throw new Error('INVALID_FFMPEG_SKILL_TARGET');
+          if(!FFMPEG_SKILL_ACTIONS.includes(action))throw new Error('INVALID_FFMPEG_SKILL_ACTION');
+          const currentStatus=normalizeSkillStatus(await mod.skillStatus(),true);
+          if(!currentStatus.supported)throw new Error('FFMPEG_SKILL_UNSUPPORTED');
+          if(!currentStatus.installed)throw new Error('FFMPEG_SKILL_NOT_INSTALLED');
+          const {inputPath,baseFilename}=await resolveExportedMp4(target,input);
+          if(!isPathInside(await realpath(session.outputDir),inputPath))throw new Error('INVALID_VIDEO_PATH');
+          const ffmpegDir=await resolveBundledFfmpegDir({rendererRoot,hyperframes});
+          try{
+            signal.throwIfAborted();
+            const result=await mod.runSkill(inputPath,action,{ffmpegDir,signal});
+            const summary=safeText(String(result?.summary||''),2000);
+            const report=result?.report&&typeof result.report==='object'?result.report:undefined;
+            let output;
+            if(action!=='check'||result?.output){
+              const verified=await validateSkillOutputPath({outputPath:result?.output,inputPath,projectRoot:session.outputDir});
+              const outputId=randomUUID(),filename=outputDownloadName(baseFilename,action);
+              skillOutputs.set(outputId,{path:verified.path,filename,action,target,bytes:verified.bytes,createdAt:new Date().toISOString()});
+              output={id:outputId,url:'/api/ffmpeg-skill-output?id='+outputId,downloadUrl:'/api/ffmpeg-skill-output?id='+outputId+'&download=1',filename,path:verified.path,bytes:verified.bytes};
+            }
+            return json(res,200,{target,action,summary,...(report!==undefined?{report}:{}),...(output?{output}:{})});
+          }catch(error){
+            if(signal.aborted)throw new Error("CANCELED");
+            const code=String(error?.message||'');
+            if(code.includes('音声トラックがありません'))throw new Error('FFMPEG_SKILL_NO_AUDIO');
+            throw new Error(/^[A-Z][A-Z_]+$/.test(code)?code:'FFMPEG_SKILL_RUN_FAILED');
+          }
+        }finally{skillController=null;skillBusy=false;}
+      }
       if(['/api/mcp-access','/api/mcp-action','/api/promo'].includes(route)){
         if(!String(req.headers['content-type']||'').startsWith('application/json'))return json(res,415,{error:'JSON_REQUIRED'});
         const input=await body(req,180_000);
@@ -336,7 +441,7 @@ export async function startServer({session,port=6181,startupMode='resume',fixedP
         if(input.projectId!==projectId||input.productionRevision!==production.finalInputsHash()||input.revision!==session.revision())throw new Error('STALE_REVISION');
         const grant=mcpGrant;
         if(input.action==='cinema')return json(res,200,await filmAction(input,true));
-        if(filmBusy())throw new Error('BUSY');
+        if(skillBusy||filmBusy())throw new Error('BUSY');
         if(input.action==='recording'){
           const result=startRecording(input);recordingGrant=grant;return json(res,202,result);
         }
@@ -347,7 +452,7 @@ export async function startServer({session,port=6181,startupMode='resume',fixedP
           const result=await startPromo(input);trackMcpRender(promo,result,grant);return json(res,202,result);
         }
         if(input.action==='preview'){
-          if(session.busy||inputBusy||video.state.running||promo.state.running)throw new Error('BUSY');
+          if(skillBusy||session.busy||inputBusy||video.state.running||promo.state.running)throw new Error('BUSY');
           inputBusy=true;
           try{
             const result=await startPreviewVideo();
@@ -368,7 +473,7 @@ export async function startServer({session,port=6181,startupMode='resume',fixedP
         return json(res,202,route==='/api/recording'?startRecording(input):startRecordingEdit(input));
       }
       const draftRoute=['/api/draft','/api/source-plan','/api/prepare-readings'].includes(route);
-      if(inputBusy&&route!=='/api/cancel'&&!draftRoute)throw new Error('BUSY');
+      if((skillBusy||(inputBusy&&!draftRoute))&&route!=='/api/cancel')throw new Error('BUSY');
       if((video.status(session.revision()).running||promo.state.running)&&!['/api/key','/api/connection-check','/api/cancel'].includes(route))throw new Error('BUSY');
       if(!['/api/audio-inspect','/api/key','/api/connection-check','/api/cancel','/api/preview','/api/prepare-samples','/api/render-video','/api/new-project','/api/revision-project'].includes(route))production.assertWritable();
       if(route==='/api/material'){
@@ -378,7 +483,7 @@ export async function startServer({session,port=6181,startupMode='resume',fixedP
       if(!String(req.headers['content-type']||'').startsWith('application/json'))return json(res,415,{error:'JSON_REQUIRED'});
       const input=await body(req,route==='/api/audio-inspect'?14_000_000:2_000_000);
       const currentToken=Buffer.from(token);if(supplied.length!==currentToken.length||!timingSafeEqual(supplied,currentToken))return json(res,403,{error:'CSRF_TOKEN_REQUIRED'});
-      if(inputBusy&&route!=='/api/cancel'&&!draftRoute)throw new Error('BUSY');
+      if((skillBusy||(inputBusy&&!draftRoute))&&route!=='/api/cancel')throw new Error('BUSY');
       if(route==='/api/audio-inspect'){
         if(input.sessionId!==session.status().sessionId)throw new Error('SESSION_MISMATCH');
         if(session.busy||video.status(session.revision()).running)throw new Error('BUSY');
@@ -729,7 +834,7 @@ export async function startServer({session,port=6181,startupMode='resume',fixedP
       else if(route==='/api/confirm-cut'){if(session.busy)throw new Error('BUSY');if(input.revision!==session.revision())throw new Error('STALE_REVISION');const row=session.status().rows.find(r=>r.id===input.id);if(!row)throw new Error('ROW_NOT_FOUND');inputBusy=true;try{await production.confirmCut(row,input.fingerprint);await session.markListened(input.id,input.revision);}finally{inputBusy=false;}}
       else if(route==='/api/reopen-cut'){if(session.busy)throw new Error('BUSY');if(input.revision!==session.revision())throw new Error('STALE_REVISION');if(!session.status().rows.some(r=>r.id===input.id))throw new Error('ROW_NOT_FOUND');inputBusy=true;try{await production.reopenCut(input.id);await session.reopenListening(input.id);}finally{inputBusy=false;}}
       else if(route==='/api/finalize'){assertAdopted();if(input.confirmIrreversible!==true)throw new Error('FINAL_CONFIRMATION_REQUIRED');if(session.busy)throw new Error('BUSY');if(input.revision!==session.revision())throw new Error('STALE_REVISION');inputBusy=true;try{await production.finalize(session.status());}finally{inputBusy=false;}}
-      else if(route==='/api/cancel'){cinema.cancel();bankCanceled=true;narrationCanceled=true;draftCanceled=true;session.cancel();video.cancel();promo.cancel();recordingJob?.abort();}
+      else if(route==='/api/cancel'){skillController?.abort();cinema.cancel();bankCanceled=true;narrationCanceled=true;draftCanceled=true;session.cancel();video.cancel();promo.cancel();recordingJob?.abort();}
       else if(route==='/api/generate'){
         if(input.productionRevision!==undefined&&input.productionRevision!==production.finalInputsHash())throw new Error('STALE_REVISION');
         assertAdopted();if(!status().voiceConfirmed)throw new Error('VOICE_CONFIRMATION_REQUIRED');production.assertNoCorrections();

@@ -6,13 +6,19 @@ Operation guide / 操作ガイド: Open the PDF to review the application workfl
 
 Read both Japanese A4 guides from the app header or the public installation page. / 日本語A4の操作・API設定ガイドは、アプリ上部と公開導入ページから別タブで開けます。
 
-# Narrated Video Maker / ナレーション動画メーカー v2.1.1
+# Narrated Video Maker / ナレーション動画メーカー v2.1.2
 
 [3D素材を作る手順](mcp/skills/narrated-video-production/3D.md)。このアプリだけで使えます。制作スキルZIPを展開し、スキルのフォルダーで `python shared_3d.py install sculta`（約7.3 MB）、次に `python shared_3d.py sample` を実行します。Windows x64とPython 3.10以上が必要です。PNGまたはレンダリング済みのMP4を素材として登録し、確定したカットに割り当てる。GLBを画像として渡さない。字幕の余白、ナレーションと見せ場の時刻を確認する。 同じPCで別の対応アプリを追加した場合は、取得済みのツールを再利用します。
 
 [Optional 3D resources](mcp/skills/narrated-video-production/3D.md). Each app works independently. Choose one tool at a time. Reuse verified downloads in the per-user folder. Third-party sources and model weights have separate requirements.
 
-[Release notes / 更新内容](docs/releases/v2.1.1.md) · [OpenAI production PDF / OpenAI制作マニュアル（PDF）](docs/narration-openai-guide.pdf)
+[Release notes / 更新内容](docs/releases/v2.1.2.md) · [OpenAI production PDF / OpenAI制作マニュアル（PDF）](docs/narration-openai-guide.pdf)
+
+## 書き出し済MP4の検査・変換 / Optional MP4 check and conversion (`ffmpeg-skill` 5.6.7)
+
+Optionally install `kajisho5/ffmpeg-skill` 5.6.7 (MIT) to inspect and convert exported MP4 files locally. Startup never downloads it automatically. Install explicitly from the app panel (**書き出し済MP4の検査・変換（ffmpeg-skill 5.6.7）** → **ffmpeg-skill 5.6.7 を導入**) or via the Windows batch launcher (`start_narration_studio.bat --install-ffmpeg-skill` / `start_narration_studio.bat -InstallFfmpegSkill`, or `node runtime/ffmpeg-skill.mjs install`). Three actions are available for exported MP4s (standard narration, cinema studio, and short promo): loudness/format/sync check (`check`), loudness-normalized copy (`normalize`), and 9:16 letterboxed copy (`vertical`). Original exported files are preserved, and output MP4s can be played, opened in a tab, or saved from the app. See [third-party notices](THIRD_PARTY_NOTICES.md#ffmpeg-skill).
+
+任意のツールとして `kajisho5/ffmpeg-skill` 5.6.7（MITライセンス）に対応しました。通常起動では自動ダウンロードしません。必要なときだけアプリ画面の「書き出し済MP4の検査・変換（ffmpeg-skill 5.6.7）」→「ffmpeg-skill 5.6.7 を導入」、または起動バッチ（`start_narration_studio.bat --install-ffmpeg-skill` / `start_narration_studio.bat -InstallFfmpegSkill`、もしくは `node runtime/ffmpeg-skill.mjs install`）から明示的に導入します。導入後は、通常制作・映像スタジオ・短い紹介動画で書き出したMP4に対して「音量・形式・同期長を検査」「音量調整コピーを作成」「9:16余白付きコピーを作成」の3操作を実行でき、元のMP4を保持したまま出力MP4を画面で再生・開く・保存できます。[第三者の表記](THIRD_PARTY_NOTICES.md#ffmpeg-skill)もあわせて確認してください。
 
 字幕が2行にわたるときは、句読点や文節の切れ目を優先します。付属の制作スキルでは、作品名と指定のブランドを組み合わせた題字をデザインし、冒頭で作品名を読み上げます。
 

@@ -229,3 +229,12 @@ button.emergency-stop:focus-visible{outline:3px solid #fde047;outline-offset:3px
 #film-preview,#film-progress{width:100%;max-width:960px}#film-link,#film-download{color:var(--fg);text-decoration:underline;text-underline-offset:4px}
 #film-warning:empty{display:none}#film-warning{padding:12px;border-left:4px solid orange}#film-dirty,#film-estimate,#film-catalog-info{font-size:14px;color:var(--muted)}
 @media(max-width:550px){#cinema-panel{padding:14px}.film-shot{padding:10px}.film-shot .film-actions{gap:6px}.film-shot strong{width:100%}.film-actions button{max-width:100%;white-space:normal}}
+.ffmpeg-skill-panel{margin-block:0 20px}
+.ffmpeg-skill-panel>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;cursor:pointer;font-weight:700;line-height:1.55}
+.ffmpeg-skill-body{display:grid;gap:14px;margin-top:14px}
+.ffmpeg-skill-body code{background:var(--panel);border:1px solid var(--border);border-radius:4px;padding:2px 6px;overflow-wrap:anywhere}
+.ffmpeg-skill-result{border-top:1px solid var(--border);padding-top:16px;display:grid;gap:12px}
+#ffmpeg-skill-summary{font-size:14px;line-height:1.7;overflow-wrap:anywhere}
+#ffmpeg-skill-report{margin:10px 0 0;padding:12px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--fg);font-size:12px;line-height:1.6;max-height:280px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+#ffmpeg-skill-player{display:block;width:100%;max-height:480px;border-radius:10px;background:#000;margin-bottom:12px}
+#ffmpeg-skill-output-path{overflow-wrap:anywhere}
