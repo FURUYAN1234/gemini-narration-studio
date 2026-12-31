@@ -163,12 +163,15 @@ export async function startServer({session,port=6181,startupMode='resume',fixedP
   };
   const assertReadyReadings=ids=>{if((ids===undefined||ids.includes(production.status().bookends?.titleRowId))&&titleReadingPreparationRequired())throw new Error('TITLE_READING_REQUIRED');for(const row of session.status().rows.filter(r=>ids===undefined||ids.includes(r.id))){if(row.id===production.status().bookends?.titleRowId){if(!isHiraganaReading(row.speech))throw new Error('HIRAGANA_READING_REQUIRED');}else normalizeScriptReadings(row.caption,[row]);}};
   const assertAdopted=()=>{if(production.status().authoring?.pendingAdoption)throw new Error('ADOPTION_CONFLICT');const brief=production.status().brief,body=session.status().rows.filter(r=>r.id!==production.status().bookends?.titleRowId).map(r=>r.caption).join('\n');if(brief.scriptEdited===true&&parseScriptParts(brief.script).join('\n')!==body)throw new Error('SCRIPT_ADOPTION_REQUIRED');};
+  let previewEpoch=0;
   const startPreviewVideo=async()=>{
+    const epoch=previewEpoch;
     assertReadyReadings();
     if(session.status().rows.some(row=>row.audioCurrent&&!row.listenedCurrent&&row.audioReview?.status==='needs_listening'))throw new Error('AUDIO_LISTEN_REQUIRED');
     assertAdopted();production.assertNoCorrections();production.assertNoPendingImages(session.status());production.assertBookends(session.status());production.assertMusicCurrent(session.status());
     const manifest=await session.exportPreviewManifest({persist:false}),inputsHash=production.finalInputsHash();
     await atomicWrite(path.join(session.outputDir,'narration-preview-manifest.json'),JSON.stringify({...manifest,productionRevision:inputsHash},null,2));
+    if(epoch!==previewEpoch)throw new Error('CANCELED');
     return video.start({revision:session.revision(),title:session.status().title,preview:true,inputsHash});
   };
   const reviewedManifest=async()=>{assertAdopted();assertReadyReadings();if(session.busy||inputBusy)throw new Error('BUSY');production.assertNoCorrections();production.assertCutsConfirmed(session.status().rows);production.assertFinalization(session.status());return session.exportManifest();};
@@ -834,7 +837,7 @@ export async function startServer({session,port=6181,startupMode='resume',fixedP
       else if(route==='/api/confirm-cut'){if(session.busy)throw new Error('BUSY');if(input.revision!==session.revision())throw new Error('STALE_REVISION');const row=session.status().rows.find(r=>r.id===input.id);if(!row)throw new Error('ROW_NOT_FOUND');inputBusy=true;try{await production.confirmCut(row,input.fingerprint);await session.markListened(input.id,input.revision);}finally{inputBusy=false;}}
       else if(route==='/api/reopen-cut'){if(session.busy)throw new Error('BUSY');if(input.revision!==session.revision())throw new Error('STALE_REVISION');if(!session.status().rows.some(r=>r.id===input.id))throw new Error('ROW_NOT_FOUND');inputBusy=true;try{await production.reopenCut(input.id);await session.reopenListening(input.id);}finally{inputBusy=false;}}
       else if(route==='/api/finalize'){assertAdopted();if(input.confirmIrreversible!==true)throw new Error('FINAL_CONFIRMATION_REQUIRED');if(session.busy)throw new Error('BUSY');if(input.revision!==session.revision())throw new Error('STALE_REVISION');inputBusy=true;try{await production.finalize(session.status());}finally{inputBusy=false;}}
-      else if(route==='/api/cancel'){skillController?.abort();cinema.cancel();bankCanceled=true;narrationCanceled=true;draftCanceled=true;session.cancel();video.cancel();promo.cancel();recordingJob?.abort();}
+      else if(route==='/api/cancel'){previewEpoch++;skillController?.abort();cinema.cancel();bankCanceled=true;narrationCanceled=true;draftCanceled=true;session.cancel();video.cancel();promo.cancel();recordingJob?.abort();}
       else if(route==='/api/generate'){
         if(input.productionRevision!==undefined&&input.productionRevision!==production.finalInputsHash())throw new Error('STALE_REVISION');
         assertAdopted();if(!status().voiceConfirmed)throw new Error('VOICE_CONFIRMATION_REQUIRED');production.assertNoCorrections();

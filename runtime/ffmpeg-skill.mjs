@@ -1,6 +1,6 @@
 // Optional, shared per-user install. Never run a package install hook or edit PATH globally.
 import {createHash,randomUUID} from 'node:crypto'
-import {execFile,spawn} from 'node:child_process'
+import {execFile,spawn,fork} from 'node:child_process'
 import {promisify} from 'node:util'
 import {createReadStream,createWriteStream} from 'node:fs'
 import {mkdir,mkdtemp,rename,rm,stat,lstat} from 'node:fs/promises'
@@ -126,7 +126,30 @@ async function invokeSkill(args,{signal,env,cwd,timeout,maxBuffer}){
   return {stdout}
  }finally{clearTimeout(timer);signal?.removeEventListener('abort',stop)}
 }
+// The isolated job owns both the encoder and its temporary directory. Closing
+// the editor server disconnects IPC, even when the server cannot run exit hooks.
 export async function runSkill(input,action,{ffmpegDir,signal}={}){
+ signal?.throwIfAborted()
+ const worker=fork(fileURLToPath(import.meta.url),['--finish-job'],{
+  execArgv:[],detached:true,windowsHide:true,stdio:['ignore','ignore','ignore','ipc'],
+  env:{...environment(base),PATH:process.env.PATH||''}
+ })
+ let reply
+ const cancel=()=>{if(worker.connected)worker.send({cancel:true},()=>{})}
+ signal?.addEventListener('abort',cancel,{once:true})
+ try{
+  await new Promise((ok,bad)=>{
+   worker.once('error',bad)
+   worker.once('message',message=>{reply=message})
+   worker.once('close',ok)
+   worker.send({input,action,ffmpegDir})
+  })
+  signal?.throwIfAborted()
+  if(!reply?.result)throw Error(reply?.error||'MP4の処理が中止されました')
+  return reply.result
+ }finally{signal?.removeEventListener('abort',cancel)}
+}
+async function finishJob(input,action,{ffmpegDir,signal}){
  if(!['check','normalize','vertical'].includes(action)||!isAbsolute(input)||!input.toLowerCase().endsWith('.mp4')||!(await lstat(input)).isFile())throw Error('MP4と操作を確認してください')
  const dir=await engine(ffmpegDir)
  if(!supported||!dir||!await matches(bin,skillHash))throw Error('ffmpeg-skill を導入してください')
@@ -166,6 +189,16 @@ export async function runSkill(input,action,{ffmpegDir,signal}={}){
  }finally{if(stage)await rm(stage,{recursive:true,force:true,maxRetries:10,retryDelay:150})}
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
- try{console.log(JSON.stringify(process.argv[2]==='install'?await installSkill():await skillStatus()))}
+ if(process.argv[2]==='--finish-job'&&process.send){
+  const controller=new AbortController()
+  process.once('disconnect',()=>controller.abort())
+  process.once('message',async({input,action,ffmpegDir})=>{
+   process.once('message',message=>{if(message?.cancel)controller.abort()})
+   let reply
+   try{reply={result:await finishJob(input,action,{ffmpegDir,signal:controller.signal})}}
+   catch(error){reply={error:error.message}}
+   if(process.connected)process.send(reply,()=>{if(process.connected)process.disconnect()})
+  })
+ }else try{console.log(JSON.stringify(process.argv[2]==='install'?await installSkill():await skillStatus()))}
  catch(e){console.error(e.message);process.exitCode=1}
 }
