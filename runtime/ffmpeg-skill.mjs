@@ -1,6 +1,6 @@
 // Optional, shared per-user install. Never run a package install hook or edit PATH globally.
 import {createHash,randomUUID} from 'node:crypto'
-import {execFile} from 'node:child_process'
+import {execFile,spawn} from 'node:child_process'
 import {promisify} from 'node:util'
 import {createReadStream,createWriteStream} from 'node:fs'
 import {mkdir,mkdtemp,rename,rm,stat,lstat} from 'node:fs/promises'
@@ -93,6 +93,39 @@ async function inspect(file,dir,opts){
  if(!v||!(Number(j.format.duration)>0))throw Error('MP4を確認してください')
  return {v,a,duration:Number(j.format.duration)}
 }
+// Stop our encoder tree before releasing the project lock. execFile's default abort
+// only terminates the CLI, leaving FFmpeg writing its temporary movie on Windows.
+async function invokeSkill(args,{signal,env,cwd,timeout,maxBuffer}){
+ signal?.throwIfAborted()
+ const child=spawn(bin,args,{cwd,env,windowsHide:true,detached:!win,stdio:['ignore','pipe','ignore']})
+ const pieces=[]
+ let size=0,stopTask
+ function stop(){
+  if(stopTask||!child.pid||child.exitCode!==null||child.signalCode!==null)return
+  if(win){
+   stopTask=run(join(process.env.SystemRoot,'System32','taskkill.exe'),['/PID',String(child.pid),'/T','/F'],defaults)
+    .catch(()=>{if(child.exitCode===null&&child.signalCode===null)child.kill()})
+  }else{
+   stopTask=Promise.resolve()
+   try{process.kill(-child.pid,'SIGKILL')}catch(e){if(e.code!=='ESRCH')child.kill()}
+  }
+ }
+ const timer=setTimeout(stop,timeout)
+ signal?.addEventListener('abort',stop,{once:true})
+ try{
+  const code=await new Promise((ok,bad)=>{
+   child.once('error',bad)
+   child.once('close',ok)
+   child.stdout.on('data',buf=>{size+=buf.length;if(size>maxBuffer)stop();else pieces.push(buf)})
+  })
+  await stopTask
+  signal?.throwIfAborted()
+  if(stopTask)throw Error('MP4の処理時間または検査結果のサイズが上限を超えました')
+  const stdout=Buffer.concat(pieces).toString('utf8')
+  if(code!==0)throw Object.assign(Error('ffmpeg-skill failed'),{code,stdout})
+  return {stdout}
+ }finally{clearTimeout(timer);signal?.removeEventListener('abort',stop)}
+}
 export async function runSkill(input,action,{ffmpegDir,signal}={}){
  if(!['check','normalize','vertical'].includes(action)||!isAbsolute(input)||!input.toLowerCase().endsWith('.mp4')||!(await lstat(input)).isFile())throw Error('MP4と操作を確認してください')
  const dir=await engine(ffmpegDir)
@@ -101,11 +134,13 @@ export async function runSkill(input,action,{ffmpegDir,signal}={}){
  signal?.throwIfAborted()
  const before=await inspect(input,dir,opts)
  if(action==='normalize'&&!before.a)throw Error('音声トラックがありません')
- const out=join(dirname(input),'finish-'+action+'-'+randomUUID()+'.mp4')
  const check=action==='check'
+ const filename='finish-'+action+'-'+randomUUID()+'.mp4'
+ const stage=check?null:await mkdtemp(join(dirname(input),'.finish-'))
+ const out=join(stage||dirname(input),filename)
  const args=check?['check',input,'--content']:action==='normalize'?['loudness',input,'--lufs','-14','--tp','-1','-o',out]:['fit',input,'--aspect','9:16','--fit','pad','-o',out]
  try{
-  const result=await run(bin,[...args,'--json'],opts).catch(e=>{
+  const result=await invokeSkill([...args,'--json'],opts).catch(e=>{
    if(check&&e.stdout&&Number.isInteger(e.code))return e
    throw Error('ffmpeg-skill の処理に失敗しました。音声・映像と空き容量を確認してください。')
   })
@@ -124,8 +159,11 @@ export async function runSkill(input,action,{ffmpegDir,signal}={}){
   const after=await inspect(out,dir,opts)
   if(!j.verified||!!before.a!==!!after.a||Math.abs(before.duration-after.duration)>0.25||
     (action==='vertical'?(after.v.width!==1080||after.v.height!==1920):(after.v.width!==before.v.width||after.v.height!==before.v.height)))throw Error('出力の映像・音声・長さを確認できません')
-  return {output:out,summary:action==='vertical'?'縦動画 1080×1920 を別名保存しました':'音量調整版（目標 −14 LUFS）を別名保存しました'}
- }catch(e){if(!check)await rm(out,{force:true});throw e}
+  signal?.throwIfAborted()
+  const destination=join(dirname(input),filename)
+  await rename(out,destination)
+  return {output:destination,summary:action==='vertical'?'縦動画 1080×1920 を別名保存しました':'音量調整版（目標 −14 LUFS）を別名保存しました'}
+ }finally{if(stage)await rm(stage,{recursive:true,force:true,maxRetries:10,retryDelay:150})}
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  try{console.log(JSON.stringify(process.argv[2]==='install'?await installSkill():await skillStatus()))}

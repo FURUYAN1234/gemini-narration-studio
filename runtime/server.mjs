@@ -605,7 +605,7 @@ export async function startServer({session,port=6181,startupMode='resume',fixedP
       if(route==='/api/render-preview'){
         if(session.busy||video.status(session.revision()).running)throw new Error('BUSY');
         if(input.revision!==session.revision()||input.productionRevision!==production.finalInputsHash())throw new Error('STALE_REVISION');
-        return json(res,202,await startPreviewVideo());
+        inputBusy=true;try{return json(res,202,await startPreviewVideo());}finally{inputBusy=false;}
       }
       if(route==='/api/render-video'){
         if(input.revision!==session.revision())throw new Error('STALE_REVISION');if(!production.status().finalization)throw new Error('FINAL_CONFIRMATION_REQUIRED');await reviewedManifest();
