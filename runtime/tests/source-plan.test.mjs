@@ -170,3 +170,17 @@ test('title reading is requested with the script and survives source normalizati
  const request=buildDraftRequest({brief:{...brief,scriptMode:'ai'}});assert.ok(request.generationConfig.responseJsonSchema.required.includes('titleSpeech'));
  const readingOnly=buildDraftRequest({brief:{...brief,scriptMode:'existing'}});assert.ok(!readingOnly.generationConfig.responseJsonSchema.required.includes('titleSpeech'));
 });
+
+test('OpenAI generation check sends one JSON-only prompt, never project data',async t=>{
+ const dir=await mkdtemp(path.join(tmpdir(),'openai-probe-'));t.after(()=>rm(dir,{recursive:true,force:true}));
+ const s=await NarrationSession.open({outputDir:dir});await s.selectSupplier('openai');
+ s.setKey('sk-'+'test'.repeat(6));const rev=s.revision(),prior=globalThis.fetch;let count=0,body;
+ globalThis.fetch=async(url,init)=>{count++;body=JSON.parse(init.body);assert.equal(url,'https://api.openai.com/v1/responses');
+ return Response.json({status:'completed',model:body.model,output:[{content:[{type:'output_text',text:'{"result":"OK"}'}]}]})};
+ t.after(()=>{globalThis.fetch=prior});
+ await assert.rejects(s.probeGeneration(),/GENERATION_CONSENT_REQUIRED/);assert.equal(count,0);
+ assert.ok((await s.probeGeneration({consent:true})).generation);assert.equal(count,1);
+ assert.equal(body.text.format.type,'json_object');assert.equal(body.store,false);
+ assert.deepEqual(body.input,[{role:'user',content:[{type:'input_text',text:'Return only this JSON object: {"result":"OK"}'}]}]);
+ assert.equal(s.revision(),rev);assert.equal(s.busy,false);
+});

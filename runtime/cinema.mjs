@@ -8,7 +8,7 @@ import {findBlender,renderStage,run,setupBlender} from './blender.mjs';
 import {prepareFlash} from './flash.mjs';
 import {prepareAce} from './ace-step.mjs';
 import {MODELS,VOICES,wavInfo} from './core.mjs';
-import {readPlan,estimate,resolveCut,OPTIONS} from './cinema-options.mjs';
+import {readPlan,estimate,resolveCut,OPTIONS,SCENES} from './cinema-options.mjs';
 import {graphics} from './cinema-type.mjs';
 import {CINEMA_FPS,CINEMA_MAX_SECONDS,cinemaCutFrames,cinemaTiming} from './cinema-timing.mjs';
 import {score} from './score.mjs';
@@ -17,6 +17,17 @@ const digest=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const voiceKey=(cut,options)=>digest([cut.speech,{model:options.speechModel,voice:options.voice,style:options.instructions}]);
 const exists=async f=>!!(await stat(f).catch(()=>null))?.size;
 const fail=x=>{throw new Error(x)};
+// Generated cuts cannot select local assets or override production settings.
+const storyboardFields={
+ caption:{type:'string'},speech:{type:'string'},headline:{type:'string'},
+ scene:{type:'string',enum:SCENES.filter(scene=>scene!=='auto'&&scene!=='source')},note:{type:'string'}
+};
+const storyboardFormat={
+ type:'json_schema',name:'storyboard',strict:true,
+ schema:{type:'object',additionalProperties:false,required:['cuts'],properties:{
+  cuts:{type:'array',items:{type:'object',additionalProperties:false,required:Object.keys(storyboardFields),properties:storyboardFields}}
+ }}
+};
 const sizes={draft:[960,540],hd:[1280,720],full:[1920,1080],fine:[1920,1080]};
 function suggest(cut,i){
  if(cut.scene!=='auto')return cut.scene;
@@ -103,9 +114,14 @@ export class Cinema {
     if(op==='setup')this.blender=await setupBlender(signal,report);
     else if(op==='plan'){
      report('台本と各カットの演出を設計しています',12);
-     const r=await ai.json('日本語の映像ディレクター。ユーザーのテーマと長さに従う。根拠のない数値は使わず、1カットにつき短い1文。最初のカットは指定の正式タイトルだけを表示し読み上げる。読みは発話用日本語とし英数字の読みも明示。2カット目以降は固有の短い見出しと発話通りの字幕を分ける。各カットの話題に沿う演出を考え、隣のカットと同じ構図や背景が連続しないようにする。既成3Dシーンは抽象背景です。画面の操作、実物や比較結果の説明が必要なら、利用者が画像・動画を登録して差し替える必要がある旨をnoteに書く。存在しない画面や素材を描写済みと扱わない。waveは音や時間軸、prismは光学や分岐、codeはコードで物を動かす抽象例、processは試行を重ねる進捗を描く。JSON形式 {"cuts":[{"caption":"字幕","speech":"読み","headline":"見出し","scene":"orbit|wave|city|burst|grid|vortex|prism|code|process から一つ","note":"カメラと色の指示"}]}。3〜8カット。',JSON.stringify({title:plan.title,brief:plan.brief,mode:plan.options.mode}),signal);
-     signal.throwIfAborted();const next=readPlan({...plan,cuts:r.data.cuts},true);
-     await this.save(next);this.state.requestId=r.requestId;
+     const r=await ai.json('日本語の映像ディレクター。ユーザーのテーマと長さに従う。根拠のない数値は使わず、1カットにつき短い1文。最初のカットは指定の正式タイトルだけを表示し読み上げる。読みは発話用日本語とし英数字の読みも明示。2カット目以降は固有の短い見出しと発話通りの字幕を分ける。各カットの話題に沿う演出を考え、隣のカットと同じ構図や背景が連続しないようにする。既成3Dシーンは抽象背景です。画面の操作、実物や比較結果の説明が必要なら、利用者が画像・動画を登録して差し替える必要がある旨をnoteに書く。存在しない画面や素材を描写済みと扱わない。waveは音や時間軸、prismは光学や分岐、codeはコードで物を動かす抽象例、processは試行を重ねる進捗を描く。captionは180字、speechは300字、headlineは60字、noteは180字以内。最初のcaptionはtitleと完全一致。字幕と読みは空にしない。JSON形式 {"cuts":[{"caption":"字幕","speech":"読み","headline":"見出し","scene":"orbit|wave|city|burst|grid|vortex|prism|code|process から一つ","note":"カメラと色の指示"}]}。3〜8カット。',JSON.stringify({title:plan.title,brief:plan.brief,mode:plan.options.mode}),signal,storyboardFormat);
+     signal.throwIfAborted();
+     if(!Array.isArray(r.data?.cuts)||r.data.cuts.length<3||r.data.cuts.length>8)fail('INVALID_STORYBOARD_RESPONSE');
+     let next;
+     try{next=readPlan({...plan,cuts:r.data.cuts},true)}
+     catch(e){if(e.name==='ZodError')fail('INVALID_STORYBOARD_RESPONSE');throw e}
+     try{await this.save(next)}catch{fail('STORYBOARD_SAVE_FAILED')}
+     this.state.requestId=r.requestId;
     }else{
      const result=await this.render({plan,ai,id,signal,report,preview,reuseOnly});signal.throwIfAborted();
      this.result=result;await this.save(plan);this.state.ready=true;

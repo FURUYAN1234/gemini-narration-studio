@@ -18,8 +18,8 @@
 <h2>できること</h2>
 <ul>
 <li><code>studio_project</code> で制作・素材・録画・書き出し状況を確認します。</li>
-<li><code>studio_record_demo</code> で、このPCで動くブラウザー版アプリ（<code>http://127.0.0.1:ポート/</code>）を自動操作して録画します。操作名と時刻を選択中のAPIへ送ることに同意した場合、<code>studio_edit_recording</code> でカット案を作れます。</li>
-<li><code>studio_render_promo</code> で画像・録画にカット範囲と字幕を指定して紹介MP4を作ります。本文音声を <code>narration</code> に指定するときは、タイトルを読んだ別音声を <code>titleCall</code> に指定します。タイトル表示とその音声の後に本文が始まります。意図して省く場合は <code>openingTitleRequired: false</code> を指定します。演出案がなければ <code>planConsent: true</code> で見出しと字幕をGeminiへ送り、提案を1回取得します。BGMは初期状態で有効で、このPCの<a href="https://acemusic.ai" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">ACE Music</a> v1 Flashで作曲します。BGMを使わないときは <code>soundEnabled: false</code> を指定します。<code>effectsEnabled: true</code> で切り替え音を追加できます。完成動画は制作画面の下部で再生できます。</li>
+<li><code>studio_record_demo</code> で、このPCで動くブラウザー版アプリ（<code>http://127.0.0.1:ポート/</code>）を自動操作して録画します。操作名・種別（click／fill）・時刻を選択中のAPIへ送ることに同意した場合、<code>studio_edit_recording</code> でカット案を作れます。</li>
+<li><code>studio_render_promo</code> で画像・録画にカット範囲と字幕を指定して紹介MP4を作ります。本文音声を <code>narration</code> に指定するときは、タイトルを読んだ別音声を <code>titleCall</code> に指定します。タイトル表示とその音声の後に本文が始まります。意図して省く場合は <code>openingTitleRequired: false</code> を指定します。演出案がなければ <code>planConsent: true</code> で各カットの見出しと字幕を選択中のAPI（GeminiまたはOpenAI）へ送り、提案を1回取得します。動画全体のタイトルは送りません。BGMは初期状態で有効で、このPCの<a href="https://acemusic.ai" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">ACE Music</a> v1 Flashで作曲します。BGMを使わないときは <code>soundEnabled: false</code> を指定します。<code>effectsEnabled: true</code> で切り替え音を追加できます。完成動画は制作画面の下部で再生できます。</li>
 <li><code>studio_render_preview</code> で作成済みの音声と素材から確認用のナレーション動画を作ります。</li>
 </ul>
 <h2>紹介動画のHyperFrames書き出し</h2>
@@ -34,7 +34,7 @@
 <li>画面の録画を開始し、デモを実行します。Windows 11では Snipping Tool の <kbd>Windows</kbd>＋<kbd>Shift</kbd>＋<kbd>R</kbd> で録画範囲を選べます。Computer Useを使えない場合は手動操作で録画できます。<a href="https://support.microsoft.com/ja-jp/windows/apps/use-snipping-tool-to-capture-screenshots" target="_blank" rel="noopener noreferrer">Microsoft公式の画面録画手順</a></li>
 <li>保存したMP4を「素材・台本」に追加し、MCPでカット範囲と字幕を指定して紹介動画を書き出します。通常のナレーション制作ではMP4・WebMを取り込み、③でカットに割り当てられます。</li>
 </ol>
-<p>紹介動画にはGemini APIキーは要りません。音声を新規に作る場合は、スタジオのAPI設定と読み・音声の確認手順を使います。</p>
+<p>演出案を <code>direction</code> で指定した紹介動画の書き出しにAPIキーは要りません。演出の提案やカット案の作成には、選択中のAPIのキーを使います。音声を新規に作る場合は、スタジオのAPI設定と読み・音声の確認手順を使います。</p>
 <h2>映像スタジオで声と伴奏を選ぶ</h2>
 <p>新規制作はGemini TTSとACE Music v1 Flash → YuE2（ace-flash-hq）が既定です。Setup-Music.cmdで準備します。高音質のYuE2モデルはCC BY-NC 4.0（表示・非営利）です。商用案件ではモデルの利用条件と生成音源の権利を個別に確認してください。標準モードはSetup-Music.cmd --standardで準備でき、YuE2を使いません。登録済みの曲も選べます。カット間に暗転は入りません。最後のカットだけフェードアウトします。</p>
 <p>Geminiで制作するときは <code>studio_project</code> で提供元と制作を確認します。<code>studio_cinema</code> の <code>save</code> で台本と素材を保存し、読みと字幕を確認してから <code>render</code> で書き出し、<code>status</code> で結果を確認します。<code>catalog</code> と <code>plan</code> はOpenAI用です。</p>

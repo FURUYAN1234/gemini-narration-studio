@@ -637,23 +637,23 @@ test('UI controller handles status, explicit install, 3 operations, open/downloa
   assert.equal($('ffmpeg-skill-player').src, '');
 });
 
-test('version 2.1.2, docs, skill, notices and preflight allowlist stay aligned', async () => {
+test('version 2.1.3, docs, skill, notices and preflight allowlist stay aligned', async () => {
   const root = path.resolve(import.meta.dirname, '../..');
   const [pkg, lock, readme, notes, notices, skill] = await Promise.all([
     readFile(path.join(root, 'package.json'), 'utf8').then(JSON.parse),
     readFile(path.join(root, 'package-lock.json'), 'utf8').then(JSON.parse),
     readFile(path.join(root, 'README.md'), 'utf8'),
-    readFile(path.join(root, 'docs/releases/v2.1.2.md'), 'utf8'),
+    readFile(path.join(root, 'docs/releases/v2.1.3.md'), 'utf8'),
     readFile(path.join(root, 'THIRD_PARTY_NOTICES.md'), 'utf8'),
     readFile(path.join(root, 'mcp/skills/narrated-video-production/SKILL.md'), 'utf8'),
   ]);
-  assert.equal(pkg.version, '2.1.2');
-  assert.equal(lock.version, '2.1.2');
-  assert.equal(lock.packages[''].version, '2.1.2');
-  assert.match(readme, /ナレーション動画メーカー v2\.1\.2/);
-  assert.match(readme, /docs\/releases\/v2\.1\.2\.md/);
+  assert.equal(pkg.version, '2.1.3');
+  assert.equal(lock.version, '2.1.3');
+  assert.equal(lock.packages[''].version, '2.1.3');
+  assert.match(readme, /ナレーション動画メーカー v2\.1\.3/);
+  assert.match(readme, /docs\/releases\/v2\.1\.3\.md/);
   assert.match(readme, /kajisho5\/ffmpeg-skill/);
-  assert.match(notes, /2\.1\.2/);
+  assert.match(notes, /2\.1\.3/);
   assert.match(notes, /[A-Za-z]/);
   assert.match(notes, /[\u3040-\u30ff\u4e00-\u9fff]/);
   assert.match(notices, /## ffmpeg-skill/);
@@ -664,7 +664,7 @@ test('version 2.1.2, docs, skill, notices and preflight allowlist stay aligned',
     'runtime/ffmpeg-skill-host.mjs',
     'runtime/ui/ffmpeg-skill.mjs',
     'runtime/tests/ffmpeg-skill.test.mjs',
-    'docs/releases/v2.1.2.md',
+    'docs/releases/v2.1.3.md',
   ]) {
     assert.equal(allowedFile(rel), true, rel);
   }

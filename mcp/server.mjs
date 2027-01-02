@@ -53,10 +53,10 @@ const recordingStep=z.discriminatedUnion('action',[
 tool('studio_record_demo','Record only the localhost demo URL and exact UI steps approved by the user. Use an unsigned-in demonstration instance with sample data. Poll studio_project for recording.asset.','recording',z.object({
   ...identity,url:z.string().max(500),steps:z.array(recordingStep).min(1).max(7)
 }).strict(),false);
-tool('studio_edit_recording','Draft ordered cuts and Japanese captions from the names and timing of recorded operations. Call only after the user approves sending those details to Gemini. Never sends footage or entered values. Poll studio_project for recording.edit.','recording-edit',z.object({
+tool('studio_edit_recording','Draft ordered cuts and Japanese captions from the names, types (click or fill) and timing of recorded operations. Call only after the user approves sending those details to the selected API provider (Gemini or OpenAI). Never sends footage or entered values. Poll studio_project for recording.edit.','recording-edit',z.object({
   ...identity,file:recordingFile,sendOperationNamesToGemini:z.literal(true)
 }).strict(),false,true);
-tool('studio_render_promo','Render an animated product demo from imported screenshots or MP4s. Provide a direction from this script and cut list, or set planConsent true after consent for one Gemini request with the cut titles and captions. With music on (default), the same consent authorizes local ACE Music v1 Flash generation (https://acemusic.ai). Set soundEnabled false for an offline render with an explicit direction. Auto chooses the installed renderer. For narration, provide a separate titleCall audio asset to open before the body. Set openingTitleRequired to false only for an intentional exception. Poll studio_project for the verified MP4.','promo',z.object({
+tool('studio_render_promo','Render an animated product demo from imported screenshots or MP4s. Provide a direction from this script and cut list, or set planConsent true after consent for one request to the selected API provider (Gemini or OpenAI) with the cut titles and captions. The overall video title is not sent. With music on (default), the same consent authorizes local ACE Music v1 Flash generation (https://acemusic.ai). Set soundEnabled false for an offline render with an explicit direction. Auto chooses the installed renderer. For narration, provide a separate titleCall audio asset to open before the body. Set openingTitleRequired to false only for an intentional exception. Poll studio_project for the verified MP4.','promo',z.object({
   ...identity,title:z.string().min(1).max(90),watermarkEnabled:z.boolean().optional(),soundEnabled:z.boolean().optional(),effectsEnabled:z.boolean().optional(),planConsent:z.boolean().optional(),direction:z.object({template:z.enum(VIDEO_TEMPLATES.map(t=>t.id)),motion:z.object({version:z.literal(1),style:z.enum(['cinematic','kinetic','editorial']),intensity:z.enum(['subtle','standard','bold']),transitions:z.array(z.enum(TRANSITION_FAMILIES)).min(1).max(299).optional(),transitionTones:z.array(z.enum(TRANSITION_TONES)).min(1).max(299).optional()}).strict().nullable(),layouts:z.array(z.enum(DESIGN_LAYOUTS).nullable()).min(1).max(6)}).strict().optional(),narration:z.string().regex(/^[a-f0-9]{64}\.(wav|mp3)$/).optional(),titleCall:z.string().regex(/^[a-f0-9]{64}\.(wav|mp3)$/).optional(),openingTitleRequired:z.boolean().optional(),
   renderer:z.enum(['auto','hyperframes','remotion']).optional(),
   cuts:z.array(z.object({
@@ -68,5 +68,5 @@ tool('studio_render_promo','Render an animated product demo from imported screen
     steps:z.array(z.string().min(1).max(28)).min(2).max(4).optional(),
     comparison:z.array(z.object({label:z.string().min(1).max(22),value:z.string().min(1).max(28)}).strict()).length(2).optional()
   }).strict()).min(1).max(6)
-}).strict(),false);
+}).strict(),false,true);
 await server.connect(new StdioServerTransport());

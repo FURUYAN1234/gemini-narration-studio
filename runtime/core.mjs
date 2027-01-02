@@ -402,7 +402,7 @@ export class NarrationSession {
   }
   async probeGeneration({consent=false}={}){
     this.#idle();if(consent!==true)fail('GENERATION_CONSENT_REQUIRED');if(!this.#key)fail('API_KEY_REQUIRED');this.busy=true;this.error=null;this.providerDiagnostic='';this.#controller=new AbortController();
-    try{const result=await googleRequest('models/gemini-helium:generateContent',{contents:[{role:'user',parts:[{text:'Reply with exactly OK.'}]}]},this.#key,this.#controller.signal);if(!result.candidates?.some(c=>c.content?.parts?.some(p=>!p.thought&&typeof p.text==='string'&&p.text.trim())))fail('PROVIDER_INVALID_RESPONSE');return {ready:true,generation:true,model:this.supplier==='openai'?this.#key.model:'gemini-helium'};}
+    try{const result=await googleRequest('models/gemini-helium:generateContent',{contents:[{role:'user',parts:[{text:this.supplier==='openai'?'Return only this JSON object: {"result":"OK"}':'Reply with exactly OK.'}]}]},this.#key,this.#controller.signal);if(!result.candidates?.some(c=>c.content?.parts?.some(p=>!p.thought&&typeof p.text==='string'&&p.text.trim())))fail('PROVIDER_INVALID_RESPONSE');return {ready:true,generation:true,model:this.supplier==='openai'?this.#key.model:'gemini-helium'};}
     catch(error){this.providerDiagnostic=error.providerDiagnostic||'';this.error=providerError(error);throw new Error(this.error);}finally{this.busy=false;this.#controller=null;}
   }
   async planSources(brief,assets,readAsset,mediaOptions={}){

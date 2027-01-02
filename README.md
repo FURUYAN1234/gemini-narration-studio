@@ -6,13 +6,13 @@ Operation guide / 操作ガイド: Open the PDF to review the application workfl
 
 Read both Japanese A4 guides from the app header or the public installation page. / 日本語A4の操作・API設定ガイドは、アプリ上部と公開導入ページから別タブで開けます。
 
-# Narrated Video Maker / ナレーション動画メーカー v2.1.2
+# Narrated Video Maker / ナレーション動画メーカー v2.1.3
 
 [3D素材を作る手順](mcp/skills/narrated-video-production/3D.md)。このアプリだけで使えます。制作スキルZIPを展開し、スキルのフォルダーで `python shared_3d.py install sculta`（約7.3 MB）、次に `python shared_3d.py sample` を実行します。Windows x64とPython 3.10以上が必要です。PNGまたはレンダリング済みのMP4を素材として登録し、確定したカットに割り当てる。GLBを画像として渡さない。字幕の余白、ナレーションと見せ場の時刻を確認する。 同じPCで別の対応アプリを追加した場合は、取得済みのツールを再利用します。
 
 [Optional 3D resources](mcp/skills/narrated-video-production/3D.md). Each app works independently. Choose one tool at a time. Reuse verified downloads in the per-user folder. Third-party sources and model weights have separate requirements.
 
-[Release notes / 更新内容](docs/releases/v2.1.2.md) · [OpenAI production PDF / OpenAI制作マニュアル（PDF）](docs/narration-openai-guide.pdf)
+[Release notes / 更新内容](docs/releases/v2.1.3.md) · [OpenAI production PDF / OpenAI制作マニュアル（PDF）](docs/narration-openai-guide.pdf)
 
 ## 書き出し済MP4の検査・変換 / Optional MP4 check and conversion (`ffmpeg-skill` 5.6.7)
 
@@ -77,15 +77,15 @@ Use **使い方マニュアル（PDF）** in the app header to read the bundled 
 
 **[▶ YouTubeで全機能ガイドを再生 / Watch the full guide on YouTube · v2.1.0](https://www.youtube.com/watch?v=RzaPQOAf2YA)**
 
-星空観察会を例に、台本、声、字幕、図解から3D素材の制作と書き出しまでを紹介します。 / Follow a stargazing announcement from script and narration to diagrams, 3D footage and export.
+星空観察会を例に、台本、声、字幕、図解から3D素材の制作と書き出しまでを紹介します（v2.1.0制作当時の映像です。現行v2.1.3では、制作スキルの任意3Dツールや任意の `ffmpeg-skill` 5.6.7 などが追加されています）。 / Follow a stargazing announcement from script and narration to diagrams, 3D footage and export (recorded on v2.1.0; v2.1.2 adds the optional 3D skill kit and optional `ffmpeg-skill` 5.6.7).
 
 [Read the article and play the embedded video / 記事内で動画を再生する（note）](https://note.com/happy_duck780/n/n97d49c1c98b1)
 
-[Watch the v2.0.1 full walkthrough / v2.0.1全機能紹介を見る](https://furuyan1234.github.io/gemini-narration-studio/#walkthrough-v200). The walkthrough covers Gemini, OpenAI, Blender setup, MCP, and includes an Ultimate Spectacle example and closing credits in 4 minutes 32 seconds. / Gemini、OpenAI、Blenderの導入、MCPと、超絶スペクタクル作例からエンドクレジットまでを4分32秒で紹介します。
+[Watch the v2.0.1 full walkthrough / v2.0.1全機能紹介を見る（過去版）](https://furuyan1234.github.io/gemini-narration-studio/#walkthrough-v200). Recorded on v2.0.1; the walkthrough covers Gemini, OpenAI, Blender setup, MCP, and includes an Ultimate Spectacle example and closing credits in 4 minutes 32 seconds. / v2.0.1時点の紹介動画です。Gemini、OpenAI、Blenderの導入、MCPと、超絶スペクタクル作例からエンドクレジットまでを4分32秒で紹介します。
 
-[Watch the narrated v1.5.0 walkthrough and HyperFrames output sample on the installation page / 公開導入ページでv1.5.0の音声付き全体紹介とHyperFramesの書き出し作例を再生](https://furuyan1234.github.io/gemini-narration-studio/#walkthrough-v150)
+[Watch the narrated v1.5.0 walkthrough and HyperFrames output sample on the installation page / 公開導入ページでv1.5.0（過去版）の音声付き全体紹介とHyperFramesの書き出し作例を再生](https://furuyan1234.github.io/gemini-narration-studio/#walkthrough-v150)
 
-The v1.5.0 walkthrough runs for 2 minutes 55 seconds, with Gemini 3.8 Flash TTS (Sulafat) and captions timed to the narration. / v1.5.0の全体紹介は2分55秒。音声は Gemini 3.8 Flash TTS の Sulafat で、本文の字幕は発話に合わせて表示します。
+Recorded on v1.5.0; the walkthrough runs for 2 minutes 55 seconds, with Gemini 3.8 Flash TTS (Sulafat) and captions timed to the narration. / v1.5.0時点の全体紹介は2分55秒。音声は Gemini 3.8 Flash TTS の Sulafat で、本文の字幕は発話に合わせて表示します。
 
 ## Explain with pictures and diagrams / 画像と図解で伝える
 
@@ -108,11 +108,11 @@ Diagram-only cuts do not require pictures. Turning the diagram switch off uses t
 
 ## Subtitle boundaries and the production skill / 字幕の区切りと制作スキル
 
-In v1.5.0, a Japanese opening bracket stays with the quoted text in the next caption. Review the actual recording and voice around each cut in Step 3 and in the exported MP4. Caption timing is estimated from the reading and audio pauses. / v1.5.0では、日本語の開き括弧を、引用する操作名や文言と同じ字幕に表示します。③と書き出したMP4で、操作画面が変わる位置を音声と照合してください。字幕の時刻は読みと音声の間から推定します。
+Since v1.5.0, a Japanese opening bracket stays with the quoted text in the next caption. Review the actual recording and voice around each cut in Step 3 and in the exported MP4. Caption timing is estimated from the reading and audio pauses. / v1.5.0から導入された仕様として、日本語の開き括弧を、引用する操作名や文言と同じ字幕に表示します。③と書き出したMP4で、操作画面が変わる位置を音声と照合してください。字幕の時刻は読みと音声の間から推定します。
 
 The downloadable production skill includes planning full app walkthroughs, recording actions and results, reviewing caption boundaries, and checking the exported ending. The ending follows the type of video and the requested caption style. / 「制作スキルを取得」では、全体紹介の台本、操作と結果の実録画、字幕の区切り、書き出した末尾を確認する手順を配布します。まとめや挨拶の有無と字幕は動画の目的と指定に合わせます。
 
-In v1.5.2, the skill specifies Gemini TTS for both the opening title and body. Record the model and voice, check captions against the final speech, and verify that the published MP4 matches the approved export. / v1.5.2の制作スキルでは、冒頭タイトルと本文にGemini TTSを使います。使用したモデルと声を記録し、発話と字幕を完成MP4で照合します。公開後は、確認した動画と一致することを確かめます。Geminiに接続できない場合は音声生成を保留し、理由を伝えます。
+Since v1.5.2, the skill specifies Gemini TTS for both the opening title and body on the Gemini path (or the selected OpenAI speech model when OpenAI is chosen). Record the provider, model and voice, check captions against the final speech, and verify that the published MP4 matches the approved export. / v1.5.2以降の制作スキルでは、Gemini経路の冒頭タイトルと本文にGemini TTSを使います（OpenAIを選んだ場合は選択したOpenAI音声モデルを使います）。使用した提供元・モデル・声を記録し、発話と字幕を完成MP4で照合します。公開後は、確認した動画と一致することを確かめます。APIに接続できない場合は音声生成を保留し、理由を伝えます。
 
 [Download the production skill ZIP / 制作スキルZIPを取得](https://furuyan1234.github.io/gemini-narration-studio/narrated-video-production.zip) · [API setup PDF / API設定ガイドPDF](docs/narration-api-guide.pdf)
 
@@ -128,12 +128,12 @@ The public website is a download and installation guide. Video processing runs o
 
 - Operation recordings, MP4 and WebM are available as footage in the main narration workflow. After preparing the script and choosing a voice, select the clip in each cut in Step 3. The narration and captions use the normal rendering path. / 操作録画・MP4・WebMは通常のナレーション制作にも使えます。素材と台本を準備して声を選び、③で使う動画をカットごとに選択します。ナレーションや字幕は通常の工程で付けられます。
 - When AI plans from imported MP4 or WebM references, it can select a time range for a cut. Review the range in Step 3. The export plays that excerpt with narration and captions while muting the source audio. / 取り込んだMP4・WebMを資料に台本を作ると、AIがカットに合う再生区間を提案できます。③で範囲を確認します。書き出しでは選んだ区間にナレーションと字幕を重ね、素材の音声はミュートします。
-- With automatic direction on, the app asks Gemini for one plan when you move on from a script without a current proposal. Review the background, cut layouts, transitions and voice in Steps 2 and 3. A manually selected voice is preserved. If two consecutive boundaries use the same effect, the app selects an alternative suited to the next scene. / 自動演出がオンのとき、今の台本に提案がなければ声選びへ進む際にGeminiを1回利用します。背景・カットの配置・切り替え・声は②と③で確認できます。手動指定の声は引き継ぎます。同じ切り替え効果が連続するときは、次の場面に合う別の効果を選びます。
+- With automatic direction on, the app asks the selected API (Gemini or OpenAI) for one plan when you move on from a script without a current proposal. Review the background, cut layouts, transitions and voice in Steps 2 and 3. A manually selected voice is preserved. If two consecutive boundaries use the same effect, the app selects an alternative suited to the next scene. / 自動演出がオンのとき、今の台本に提案がなければ声選びへ進む際に選択中のAPI（GeminiまたはOpenAI）を1回利用します。背景・カットの配置・切り替え・声は②と③で確認できます。手動指定の声は引き継ぎます。同じ切り替え効果が連続するときは、次の場面に合う別の効果を選びます。
 
 - The Windows batch launcher prepares the pinned recording browser on first launch. Record a separate signed-out `http://127.0.0.1:port/` demo using sample data. / Windowsバッチが初回に録画用Chromiumを準備します。「操作を録画する」で未ログインの別のローカルアプリのURLとサンプル操作を指定します。
-- Edit up to six clips or screenshots. Set the order, start, duration, heading and caption, and add optional WAV/MP3 narration. Gemini can propose cuts with your consent to share only operation names and timings. / 画像と動画を最大6カットに並べ、開始位置・長さ・見出し・字幕と任意のナレーションを指定できます。操作名と時刻の送信を選べば、Geminiがカット案を作れます。
+- Edit up to six clips or screenshots. Set the order, start, duration, heading and caption, and add optional WAV/MP3 narration. The selected API (Gemini or OpenAI) can propose cuts with your consent to share only operation names, types (click or fill) and timings. / 画像と動画を最大6カットに並べ、開始位置・長さ・見出し・字幕と任意のナレーションを指定できます。操作名・種別（click／fill）・時刻の送信を選べば、選択中のAPI（GeminiまたはOpenAI）がカット案を作れます。
 
-- Open the studio with `start_narration_studio.bat`, import screenshots or recordings, then open the short promo panel. Gemini receives the title and cut text to plan the visuals. BGM is enabled by default and uses local ACE Music v1 Flash → YuE2 with the cut timing. Transition sounds are optional. Play and save the MP4 at the bottom of the page. / バッチ起動後に画像や操作録画を取り込み、短尺紹介フォームを開きます。Geminiにタイトル・見出し・字幕を渡して演出を提案します。BGMは初期状態でオンで、このPCのACE Music v1 Flashで作曲します。切り替え音は任意です。完成MP4はページ下部で再生・保存できます。
+- Open the studio with `start_narration_studio.bat`, import screenshots or recordings, then open the short promo panel. The selected API (Gemini or OpenAI) receives each cut's heading and caption to plan the visuals. The overall video title is not sent. BGM is enabled by default and uses local ACE Music v1 Flash → YuE2 with the cut timing. Transition sounds are optional. Play and save the MP4 at the bottom of the page. / バッチ起動後に画像や操作録画を取り込み、短尺紹介フォームを開きます。選択中のAPI（GeminiまたはOpenAI）に各カットの見出しと字幕を渡して演出を提案します。動画全体のタイトルは送りません。BGMは初期状態でオンで、このPCのACE Music v1 Flash → YuE2で作曲します。切り替え音は任意です。完成MP4はページ下部で再生・保存できます。
 - The studio toolbar provides the downloadable production skill and the MCP setup guide. The local MCP bridge can record and edit a demo and render it as MP4 in the approved project. / 画面上部に制作スキルとMCP導入ガイドがあります。許可したMCP接続で制作スキルから録画・編集・MP4書き出しを進められます。
 - On Windows, opening `start_narration_studio.bat` or running `npm start` from a Git checkout prepares HyperFrames and its dedicated FFmpeg automatically. A fresh launch reuses the prepared tools. Choose **Auto** under the short promo's rendering options. It selects HyperFrames when ready and Remotion if setup fails. Check the network or write permissions and restart the studio to retry setup. The MCP can supply a focus rectangle, steps or two comparison entries. Local recordings can supply their own steps. / Windowsでは、バッチをダブルクリックするかGitで取得したフォルダーから `npm start` で起動すると、紹介動画用のHyperFramesと専用FFmpegが自動で準備されます。準備済みのツールは次回も使います。短尺紹介の「書き出し方式」で「自動」を選ぶと、準備済みならHyperFrames、準備に失敗したときはRemotionで書き出します。通信や書き込み権限を確認し、アプリを起動し直すと準備を再試行できます。操作録画に手順があれば表示でき、MCPからは強調範囲・手順・比較2項目も渡せます。
 - Built-in automatic recording requires a local web app. For Windows desktop demos, import a screen recording and use MCP to specify clips and captions and export an MP4. Codex Computer Use can operate the desktop app while a separate tool records the screen. / 内蔵の自動録画はローカルWebアプリ専用です。Windowsアプリの画面録画を取り込めば、MCPでカット範囲・字幕を指定し、MP4を書き出せます。AIによるWindowsアプリの操作にはCodexのComputer Useを使い、映像は別の画面録画ツールで収録します。
@@ -165,11 +165,11 @@ The key is held only in the local server's memory, and must be entered again aft
 
 ## Make your first video / はじめての動画制作
 
-1. Add images, PDF, UTF-8 text, audio, video, reference text or public URLs in **素材と台本を用意する**. Adding files alone does not send them to Google. / **素材と台本を用意する**で画像、PDF、UTF-8テキスト、音声、動画、参考本文や公開URLを追加します。追加だけではGoogleへ送信されません。
-2. Write what to explain, or use your own script. AI script/image creation sends the selected materials and instructions to Google; generation may incur API fees. / 説明したい内容を書くか、ご自身の台本を使います。AIで台本・画像を作る操作では選んだ資料と指示をGoogleへ送り、API料金が発生する場合があります。
-3. Check the resulting script, load it into the cuts and choose a voice. The 180 bundled standard voice samples can be compared without new generation. / 結果の台本を確認してカットへ読み込み、声を選びます。同梱の標準サンプル180件は新たに生成せず比較できます。
-4. Check each cut's picture, displayed caption and reading. Correct names, numbers and pronunciations; replace pictures by dropping a file onto that cut. Press **全文の読みを確定** after reviewing. / 各カットの絵、表示字幕、読みを確認します。名前、数字、読み方を直し、画像はそのカットへファイルをドロップして差し替えられます。確認後に **全文の読みを確定** を押します。
-5. Press **動画を作成**. Missing narration and BGM are prepared automatically, then the video is rendered locally; existing valid audio and BGM are reused. / **動画を作成** を押します。不足するナレーションとBGMを自動で用意してからPC上で動画を作り、作成済みの有効な音声とBGMは再利用します。
+1. Add images, PDF, UTF-8 text, audio, video, reference text or public URLs in **素材と台本を用意する**. Adding files alone does not send them to any external API. / **素材と台本を用意する**で画像、PDF、UTF-8テキスト、音声、動画、参考本文や公開URLを追加します。追加だけでは外部APIへ送信されません。
+2. Write what to explain, or use your own script. AI script/image creation sends the selected materials and instructions to your chosen API provider (Google or OpenAI); generation may incur API fees. / 説明したい内容を書くか、ご自身の台本を使います。AIで台本・画像を作る操作では選んだ資料と指示を選択中の提供元（GoogleまたはOpenAI）へ送り、API料金が発生する場合があります。
+3. Check the resulting script, load it into the cuts and choose a voice. When using Gemini, the 180 bundled standard voice samples can be compared without new generation (OpenAI previews are synthesized per selected voice). / 結果の台本を確認してカットへ読み込み、声を選びます。Gemini選択時は同梱の標準サンプル180件を新たに生成せず比較できます（OpenAI選択時は選んだ声を個別に試聴生成します）。
+4. Check each cut's picture, displayed caption and reading. Correct names, numbers and pronunciations; replace pictures by dropping a file onto that cut. Press **全文の読みを確定（制作前）** after reviewing. / 各カットの絵、表示字幕、読みを確認します。名前、数字、読み方を直し、画像はそのカットへファイルをドロップして差し替えられます。確認後に **全文の読みを確定（制作前）** を押します。
+5. Press **動画を作成**. Missing narration is synthesized with the chosen API and new BGM is composed locally with ACE Music v1 Flash → YuE2 (or uses registered music / no BGM), then the video is rendered locally; existing valid audio and BGM are reused. / **動画を作成** を押します。不足するナレーションは選択中のAPIで用意し、新規BGMはこのPCのACE Music v1 Flash → YuE2（登録曲やBGMなしも可）で用意してからPC上で動画を作ります。作成済みの有効な音声とBGMは再利用します。
 6. Play the completed video and check the picture, captions, pronunciation and BGM. Confirm it only after that review; MP4 and M4A are saved to Windows Downloads. / 完成動画を再生して画像、字幕、読み方、BGMを確認します。確認後に確定し、MP4とM4AはWindowsのダウンロードに保存されます。
 
 For audio alone, press **ナレーション音声だけ作成** after reviewing the reading and voice. Enable **生成した音声をAIで検査・修正する** for a project to send generated audio and the script to Gemini for review. A clearly flawed take can receive one equivalent rephrasing and one further check. Listen to any take marked **要試聴** before proceeding. / 音声だけが必要なら、読みと声を確定して **ナレーション音声だけ作成** を押します。制作ごとに **生成した音声をAIで検査・修正する** を選ぶと、音声と台本をGeminiへ送って確認します。明確な異常は同じ意味に言い換えて1回まで再合成し、再検査します。**要試聴** の音声は聞いて採用するか判断してください。
@@ -207,7 +207,7 @@ Illustrations and cut-image revisions use Nano Banana 3 through the Gemini Inter
 
 Nano Banana 3 Standard output at 1K / 2K / 4K is USD 0.0336 / 0.0504 / 0.113 per image, plus input and any text/thinking usage. / Nano Banana 3の通常画像出力は1K／2K／4Kで1枚当たり0.0336／0.0504／0.113米ドルです。入力やテキスト・推論の料金は別途かかります（2026年12月9日確認）。 [Gemini official pricing / Gemini公式料金](https://aistudio.google.com/docs/pricing#gemini-nano-banana-3)
 
-AI drafting, missing-image creation, narration and BGM creation can incur separate provider fees. File replacement, local editing, bundled sample playback and rendering with prepared assets do not generate new provider content. Failed requests are not automatically retried. / AI台本作成、不足画像の作成、ナレーション、BGMの作成では外部API料金がかかる場合があります。画像の手動差し替え、ローカル編集、同梱サンプル再生、準備済み素材の動画描画は新規の生成APIを使いません。失敗時の自動再試行はありません。
+AI drafting, missing-image creation, narration and optional AI review can incur separate provider fees; new BGM is composed locally on your PC via ACE Music v1 Flash → YuE2 without external music API calls. File replacement, local editing, bundled sample playback and rendering with prepared assets do not generate new provider content. Failed requests are not automatically retried. / AI台本作成、不足画像の作成、ナレーション、任意のAI検査では外部API料金がかかる場合があります。新規BGMはPC上のACE Music v1 Flash → YuE2でローカル作曲するため、作曲用の外部API送信はありません。画像の手動差し替え、ローカル編集、同梱サンプル再生、準備済み素材の動画描画は新規の生成APIを使いません。失敗時の自動再試行はありません。
 
 **Gemini API Standard rates / Gemini API標準料金（2026-12-27確認、USD）**
 
@@ -222,9 +222,9 @@ AI drafting, missing-image creation, narration and BGM creation can incur separa
 
 The shown Flash TTS and Flash-Lite TTS rates apply through December 31, 2026. The rates listed for these models double on January 1, 2027. / 表中の Flash TTS・Flash-Lite TTS の記載単価は2026年12月31日までで、2027年1月1日からその2倍になります。[Google AI Studio pricing / 公式料金表](https://aistudio.google.com/docs/pricing) · [Gemini Helium / モデル仕様](https://aistudio.google.com/docs/models/gemini-helium)
 
-The local video renderer uses Remotion 4.0.534. Its license depends on your organization and use; review [Remotion licensing](https://www.remotion.dev/docs/license) and [third-party notices](THIRD_PARTY_NOTICES.md). / PC上の動画描画にはRemotion 4.0.534を使います。組織や利用方法によりライセンス条件が異なるため、[Remotionの条件](https://www.remotion.dev/docs/license)と[第三者の表記](THIRD_PARTY_NOTICES.md)を確認してください。
+The local video renderer uses Remotion 4.0.549. Its license depends on your organization and use; review [Remotion licensing](https://www.remotion.dev/docs/license) and [third-party notices](THIRD_PARTY_NOTICES.md). / PC上の動画描画にはRemotion 4.0.549を使います。組織や利用方法によりライセンス条件が異なるため、[Remotionの条件](https://www.remotion.dev/docs/license)と[第三者の表記](THIRD_PARTY_NOTICES.md)を確認してください。
 
-Remotion 4.0.534 permits free use by individuals, for-profit organizations with up to three employees, and nonprofits. Organizations outside its free eligibility need a Company License. Review the exact [versioned terms](https://github.com/remotion-dev/remotion/blob/v4.0.534/LICENSE.md) before use. / Remotion 4.0.534は、個人、従業員3人以下の営利組織、非営利組織などを無料利用の対象としています。対象外の組織にはCompany Licenseが必要です。FURU本体の利用が無料でも、この条件は別に適用されます。導入前に[対象バージョンの条件](https://github.com/remotion-dev/remotion/blob/v4.0.534/LICENSE.md)を確認してください。
+Remotion 4.0.549 permits free use by individuals, for-profit organizations with up to three employees, and nonprofits. Organizations outside its free eligibility need a Company License. Review the exact [versioned terms](https://github.com/remotion-dev/remotion/blob/v4.0.549/LICENSE.md) before use. / Remotion 4.0.549は、個人、従業員3人以下の営利組織、非営利組織などを無料利用の対象としています。対象外の組織にはCompany Licenseが必要です。FURU本体の利用が無料でも、この条件は別に適用されます。導入前に[対象バージョンの条件](https://github.com/remotion-dev/remotion/blob/v4.0.549/LICENSE.md)を確認してください。
 
 ## Terms & Output Rights / 利用条件・作品の権利
 

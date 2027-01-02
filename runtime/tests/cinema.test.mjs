@@ -77,6 +77,73 @@ test('studio plan validation, stale edit, no key, setup consent and persistence'
  assert.equal((await new Cinema(session,{}).open()).info().revision,next.revision);
  assert.equal(JSON.parse(await readFile(path.join(outputDir,'cinema','project.json'))).plan.title,'星');
 });
+const generatedCuts=[...sample.cuts,{caption:'空',speech:'そら'}];
+async function planFixture(t){
+ const state=await fixture(t),{session,c}=state;
+ await session.selectSupplier('openai');session.setKey('sk-'+'t'.repeat(32));
+ const model='gpt-6-luna',calls=[];
+ session.openAI.available=[model];
+ const run=async data=>{
+  session.openAI.call=async(route,body)=>{
+   calls.push({route,body});
+   return {status:'completed',model,id:'response-test',output:[{content:[{type:'output_text',text:JSON.stringify(data)}]}]};
+  };
+  await c.action({op:'plan',consent:true,version:c.info().revision,plan:{title:sample.title,brief:'一場面、5秒。',options:{model}}});
+  await c.done;return c.info();
+ };
+ return {...state,run,calls};
+}
+test('storyboarding uses the selected model and requests only the supported cut fields',async t=>{
+ const {run,calls,outputDir}=await planFixture(t);
+ const cuts=generatedCuts.map(cut=>({...cut,headline:'',scene:'orbit',note:''}));
+ const result=await run({cuts});
+ assert.equal(result.error,undefined);assert.equal(result.requestId,'response-test');
+ assert.equal(calls.length,1);const [{route,body}]=calls;
+ assert.equal(route,'responses');assert.equal(body.model,'gpt-6-luna');assert.equal(body.store,false);
+ const format=body.text.format;
+ assert.equal(format.type,'json_schema');assert.equal(format.strict,true);
+ assert.equal(format.schema.additionalProperties,false);assert.deepEqual(format.schema.required,['cuts']);
+ const item=format.schema.properties.cuts.items;
+ assert.equal(item.additionalProperties,false);
+ assert.deepEqual(item.required.toSorted(),['caption','headline','note','scene','speech']);
+ assert.deepEqual(item.properties.scene.enum.toSorted(),['burst','city','code','grid','orbit','prism','process','vortex','wave']);
+ assert.deepEqual(JSON.parse(await readFile(path.join(outputDir,'cinema','project.json'))).plan,result.plan);
+});
+test('malformed generated cuts are classified without leaking text, overwriting the plan or retrying',async t=>{
+ const {c,run,calls}=await planFixture(t);
+ await c.action({op:'save',version:c.info().revision,plan:sample});
+ const revision=c.info().revision;
+ for(const data of [null,{cuts:[sample.cuts[0],{...sample.cuts[1],scene:'confidential'},generatedCuts[2]]},{cuts:[{...sample.cuts[0],duration:2},sample.cuts[1],generatedCuts[2]]}]){
+  const result=await run(data);
+  assert.equal(result.error,'INVALID_STORYBOARD_RESPONSE');
+  assert.equal(result.revision,revision);assert.equal(result.running,false);
+  assert.doesNotMatch(JSON.stringify(result),/confidential/);
+ }
+ assert.equal(calls.length,3);
+});
+test('only generated plans enforce the requested three to eight cuts',async t=>{
+ const {run,c,calls}=await planFixture(t);
+ for(const n of [3,2,8,9]){
+  const revision=c.info().revision;
+  const cuts=Array.from({length:n},(_,i)=>generatedCuts[Math.min(i,2)]);
+  const result=await run({cuts});
+  if(n===2||n===9){
+   assert.equal(result.error,'INVALID_STORYBOARD_RESPONSE');assert.equal(result.revision,revision);
+  }else{assert.equal(result.error,undefined);assert.equal(result.plan.cuts.length,n)}
+ }
+ assert.equal(calls.length,4);
+ assert.equal(readPlan(sample,true).cuts.length,2);
+});
+test('a wrong title and a local storyboard write failure remain distinct',async t=>{
+ const {c,run,calls}=await planFixture(t);
+ const wrong=await run({cuts:[{...sample.cuts[0],caption:'月'},sample.cuts[1],generatedCuts[2]]});
+ assert.equal(wrong.error,'TITLE_CALL_REQUIRED');
+ c.save=async()=>{throw new Error('confidential local path')};
+ const failed=await run({cuts:generatedCuts});
+ assert.equal(failed.error,'STORYBOARD_SAVE_FAILED');
+ assert.doesNotMatch(JSON.stringify(failed),/confidential/);
+ assert.equal(calls.length,2);assert.equal(failed.plan,undefined);
+});
 test('caption cards keep explicit phrase boundaries and avoid particle-led line breaks',()=>{
  assert.deepEqual(captionCards('ブレンダーを準備します。\n完了後に「再検出」を押します。'),[['ブレンダーを準備します。'],['完了後に「再検出」を押します。']]);
  assert.deepEqual(captionCards('GPUを使います。次に音声を確認します。'),[['GPUを使います。'],['次に音声を確認します。']]);

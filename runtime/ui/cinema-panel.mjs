@@ -39,6 +39,8 @@ const messages={
  BLENDER_INSTALL_FAILED:'専用フォルダーに保存できません。書き込み権限を確認してください。',
  BLENDER_TEST_FAILED:'テスト画像の作成または起動確認に失敗しました。',
  WINDOWS_X64_REQUIRED:'自動導入は Windows x64 で利用できます。',
+ INVALID_STORYBOARD_RESPONSE:'AIが返した絵コンテの項目や文字数が指定の形式に合わないため、保存しませんでした。',
+ STORYBOARD_SAVE_FAILED:'絵コンテを生成しましたが、保存できませんでした。保存先の空き容量と書き込み権限を確認してください。',
  CINEMA_ESTIMATED_DURATION_LIMIT:'台本と保存済み音声から見積もった尺が10分を超えています。カットを章ごとに分けてから作成してください。',
  CINEMA_DURATION_LIMIT:'実際の読み上げ時間を含む尺が10分を超えました。音声を再利用できる状態で保存しました。カットを章ごとに分けてください。',
  FLASH_HQ_REQUIRED:'高音質モデルが未導入です。このアプリの Setup-Music.cmd でACE MusicとYuE2を準備してください。',FLASH_NOT_READY:'UbuntuのACE Music v1 Flashを確認してください。Setup-Music.cmd --standard で導入できます。',FLASH_FFMPEG_REQUIRED:'UbuntuのFFmpegとFFprobeが必要です。',FLASH_BUSY:'ACE Musicの処理が進行中です。完了後にもう一度お試しください。',FLASH_GENERATION_FAILED:'ACE Music v1 Flashで作曲できませんでした。Ubuntuの環境、モデル、GPUの空きを確認してください。',ACE_BUSY:'ComfyUIは処理中です。既存の生成が終わるまで新しい曲を送信しません。',ACE_CACHE_REQUIRED:'登録した伴奏か、前回の自動作曲を使ってください。',ACE_UNAVAILABLE:'このPCのComfyUI（8188）に接続できません。ACE-Stepの曲を登録して選ぶこともできます。',VOICE_PROVIDER_MISMATCH:'選んだ音声と接続中のAIが異なります。音声モデルとナレーターを確認してください。',NO_VOICE_TAKE:'再利用できる音声付き動画がありません。',VOICE_CACHE_INCOMPLETE:'読みや音声設定が前回と異なるカットがあります。前回と同じ読みに戻すか、選択した声で音声を作成してください。',API_KEY_REQUIRED:'選択した音声の接続状態を確認してください。',PROVIDER_MODEL_NOT_FOUND:'指定モデルを利用できません。モデル一覧を更新し、使用するモデルを選んでください。',INVALID_CINEMA_SETTINGS:'空の字幕や読み、設定の範囲をご確認ください。',TITLE_CALL_REQUIRED:'最初の字幕を正式タイトルに合わせ、本文を1カット以上追加してください。',BLENDER_REQUIRED:'Blenderをセットアップしてください。',BUSY:'処理中です。完了してから操作してください。',STALE_REVISION:'別の画面で変更されています。手元の編集を控えてから再読込してください。',ASSET_NOT_FOUND:'登録素材を選ぶか、別の背景を選んでください。'};
